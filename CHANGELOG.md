@@ -1,549 +1,549 @@
 # Changelog
 
-All notable changes are documented here.
+所有显著的改动都记录在这里。
 
-The format follows [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/), and version numbers follow [Semantic Versioning](https://semver.org/lang/zh-CN/).
+格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
 ## [3.7.0] - 2026-11-28
 
 ### Added
 
-- **Answer "completeness" display (normal / moderate / full)** (backend `lib/frameworks/claude.js`, `lib/chat.js`, `lib/conversation.js`, `lib/sessions.js`, `server.js`; frontend adds `web/tools.js`, plus `web/app.js`, `web/panel.js`, `web/quick.css`): draws on the displayMode approach used in similar projects.
-  - Backend: the Claude adapter captures `tool_use` blocks, `/api/chat/stream` pushes `tool` events in real time, and tool calls are persisted with assistant messages (`~/.jarvis/conversations` records include `tools`); `/api/sessions/{id}/messages` also reads tool calls back from Claude's native transcript.
-  - Frontend: main-window conversation history and small-window message area render tool calls as cards. The three-level control sits right-aligned on the same row as the quick commands: **Normal** (hide tool cards, show only answers) / **Moderate** (one tool summary per row, default) / **Full** (expand tool parameters). The selection is stored in localStorage and shared by both windows.
+- **回答「完整度」显示（普通 / 适中 / 完整）**（后端 `lib/frameworks/claude.js`、`lib/chat.js`、`lib/conversation.js`、`lib/sessions.js`、`server.js`；前端新增 `web/tools.js`，`web/app.js`、`web/panel.js`、`web/quick.css`）：借鉴同类项目的 displayMode 思路。
+  - 后端：Claude 适配器捕获 `tool_use` 块，`/api/chat/stream` 实时下发 `tool` 事件，并把工具调用随 assistant 消息落盘（`~/.jarvis/conversations` 记录带 `tools`）；`/api/sessions/{id}/messages` 也从 Claude 原生 transcript 读回工具调用。
+  - 前端：主窗对话记录、小窗消息区把工具调用渲染成卡片。三档控制放在快捷指令同一行右侧、右对齐：**普通**（隐藏工具卡，只看回答）/ **适中**（每行一条工具摘要，默认）/ **完整**（展开工具参数）。选择存 localStorage，两个窗口共享。
 
 ### Technical
 
-- **Remove local path leaks from DMG packaging** (`scripts/build-dmg.sh`): before distributing to others, strip `__pycache__`/`*.pyc` under `node_modules` (Python bytecode in dmg-builder embeds absolute paths like `/Users/<local username>/...`). Runtime code contains no user data or keys.
+- **DMG 打包去除本机路径泄露**（`scripts/build-dmg.sh`）：分发给他人前 strip 掉 `node_modules` 下的 `__pycache__`/`*.pyc`（dmg-builder 的 Python 字节码里嵌了 `/Users/<本机用户名>/...` 绝对路径）。运行时代码不含任何用户数据/密钥。
 
 ## [3.6.0] - 2026-11-28
 
 ### Added
 
-- **"Refresh current topic" button in the small window** (`web/panel.html`, `web/panel.js`, `web/panel.css`): a ↻ button is added to the title bar; clicking re-fetches the session list and the current topic's messages (keeping the topic you are viewing instead of jumping back to the server's current one), to sync content appended to the same topic by other terminals (such as the phone). The icon spins as click feedback.
+- **小窗「刷新当前话题」按钮**（`web/panel.html`、`web/panel.js`、`web/panel.css`）：标题栏新增 ↻ 按钮，点击重新拉取会话列表 + 当前话题的消息（保留你正在看的话题，不跳回服务端当前），用于同步其他终端（如手机）对同一话题追加的内容。点击时图标旋转反馈。
 
 ### Changed
 
-- **Small window widened** (`electron/main.js`): menu bar dropdown panel width 360 → 440, giving the topic dropdown and title-bar buttons more room.
+- **小窗加宽**（`electron/main.js`）：菜单栏下拉面板宽度 360 → 440，话题下拉和标题栏按钮更舒展。
 
 ## [3.5.0] - 2026-11-25
 
 ### Changed
 
-- **Quick commands 5 → 10** (`web/quick.js`, `server.js`, `web/quick.css`): `SLOTS` is extended to 1–10, the backend `/api/quick` slot validation is relaxed to 1–10, and the editor shows 10 slot buttons; the label row adds `flex-wrap` so it wraps in narrow windows instead of being clipped. The small window and main window still share the same `/api/quick` data + SSE `quick` broadcast, so changing one side syncs both in real time.
+- **快捷指令 5 条 → 10 条**（`web/quick.js`、`server.js`、`web/quick.css`）：`SLOTS` 扩到 1–10，后端 `/api/quick` 的 slot 校验放宽到 1–10，编辑器显示 10 个槽位按钮；标签行加 `flex-wrap`，窄窗口下换行而不是被裁掉。小窗和主窗仍共用同一 `/api/quick` 数据 + SSE `quick` 广播，改一处两边实时同步。
 
 ## [3.4.2] - 2026-11-14
 
 ### Fixed
 
-- **Poor contrast on search hit highlights in the main window** (`web/style.css`): `.chat-panel-body mark` previously used a translucent cyan background (`rgba(0,240,255,.25)`) + inherited text color, which was nearly invisible on dark message bubbles. Changed to the same yellow highlight as the small window (`background: rgba(255,214,89,.85)`, `color:#1a1400`).
+- **主窗搜索命中高亮对比度差**（`web/style.css`）：`.chat-panel-body mark` 原来是青色半透明底（`rgba(0,240,255,.25)`）+ 继承字色，在深色消息气泡上几乎看不见。改为和小窗一致的黄色高亮（`background: rgba(255,214,89,.85)`、`color:#1a1400`）。
 
 ## [3.4.1] - 2026-11-14
 
 ### Fixed
 
-- **Main window stuck on "Loading" after clicking a topic / small window stuck after selecting a topic, and small-window search not accepting input or displaying** (`web/app.js`, `web/panel.js`, `web/quick.js`): the root cause was that the long-lived `/api/state` SSE connection saturated the origin's connection pool (about 6 connections), after which all `fetch` requests queued and hung — actually tested in the real Electron renderer, `/api/quick`, `/api/sessions`, and the session message API all timed out with AbortError, while curl worked fine. Fixes:
-  - `app.js` SSE `onerror` now **closes before reconnecting** and adds a singleton guard, preventing accumulation of duplicate/dead connections caused by "browser auto-reconnect + manual reconnect" piling up (the culprit that poisoned the connection pool).
-  - `quick.js` **no longer creates its own EventSource** (an extra one I added in v3.2.2); instead, the host window's existing SSE calls `window.QuickCommands.refreshAll()` upon receiving the `quick` named event, reducing SSE connections from 2 to 1 per window. `app.js` / `panel.js` each add a `quick` listener on their existing SSE.
-  - In `panel.js`, on window `focus`, if the "all sessions/search" overlay is open, focus is **no longer stolen back to the bottom input box**, fixing the search box opening but not accepting input.
-- Verified (real Electron, with CDP): after the fix the four major APIs return in 1–6ms; clicking 4 topics in a row in the main window loads 12/35/16 messages respectively with no more "Loading" stalls; connection count does not climb after stress testing; typing "Wuzhen" in the small-window search → topic/content groups → click highlight works normally.
+- **主窗点话题/小窗选话题后一直"加载中"、小窗搜索无法输入不显示**（`web/app.js`、`web/panel.js`、`web/quick.js`）：根因是 `/api/state` 的 SSE 长连接把该 origin 的连接池（约 6 个）占满，之后所有 `fetch` 排队挂死——在真实 Electron 渲染进程里实测 `/api/quick`、`/api/sessions`、会话消息接口全部 AbortError 超时，而 curl 正常。修法：
+  - `app.js` 的 SSE `onerror` 改为**先 close 再重连**并加单例守卫，杜绝"浏览器自动重连 + 手动重连"叠加产生的重复/死连接堆积（这是连接池被污染的元凶）。
+  - `quick.js` **不再自建 EventSource**（v3.2.2 我额外加的那条），改为宿主窗口的已有 SSE 收到 `quick` 命名事件后调用 `window.QuickCommands.refreshAll()`，每窗口 SSE 从 2 条降到 1 条。`app.js` / `panel.js` 各自在已有 SSE 上增加 `quick` 监听。
+  - `panel.js` 窗口 `focus` 时若「全部会话/搜索」弹层开着，**不再把焦点抢回底部输入框**，修复搜索框点开却无法输入。
+- 实测（真实 Electron，带 CDP）：修复后四大接口 1–6ms 返回，主窗连点 4 个话题分别加载 12/35/16 条消息不再卡"加载中"，压测后连接数不回升；小窗搜索输入"乌镇"→话题/内容分组→点选高亮正常。
 
 ## [3.4.0] - 2026-11-14
 
 ### Added
 
-- **Search covers both topic names and chat content** (`lib/sessions.js`, `server.js`, `web/app.js`): adds backend `GET /api/sessions/search?q=&limit=100`, which matches titles or message bodies by keyword across the most recent 100 sessions (scanning only the last 512KB of each session, not the full transcript), returning `{matchedBy, snippet}`. After typing in the main window's top dropdown search box, results are shown in two groups, "Topics" and "Chat content", with highlighted sentence snippets for content matches. Clicking any result jumps to that session, highlights the keyword in the content, and scrolls to the first occurrence.
-- **Search added to the small window** (`web/panel.html`, `web/panel.js`, `web/panel.css`): a 🔍 button is added to the small-window title bar; it opens the "All sessions" panel with a search box at the top, and also searches by topic name + chat content, switching sessions on click and highlighting matches.
-- **Hover tooltips for small-window buttons** (`web/panel.html`, `web/panel.js`, `web/panel.css`): icon buttons such as clear / rename / new topic / pin / search / collapse now use custom instant hover tooltips (`data-tip`, not relying on the system's 1-second delay), styled consistently with the quick command labels.
+- **搜索同时覆盖话题名和聊天内容**（`lib/sessions.js`、`server.js`、`web/app.js`）：新增后端 `GET /api/sessions/search?q=&limit=100`，在最近 100 个会话里按关键词匹配标题或消息正文（每会话只扫尾部 512KB，不读整份 transcript），返回 `{matchedBy, snippet}`。主窗顶部下拉搜索框输入后，结果分「话题」「聊天内容」两组展示，正文命中显示带高亮的句子片段。点任意结果 → 跳到该会话、正文关键词高亮并滚到第一处。
+- **小窗加搜索**（`web/panel.html`、`web/panel.js`、`web/panel.css`）：小窗标题栏新增 🔍 按钮，点开「全部会话」面板并在顶部搜索框输入，同样按话题名 + 聊天内容搜索、点选切换会话并高亮命中。
+- **小窗按钮悬停提示**（`web/panel.html`、`web/panel.js`、`web/panel.css`）：清空 / 重命名 / 新建话题 / 钉住 / 搜索 / 收起等图标按钮改为自绘即时悬停提示（`data-tip`，不靠系统那 1 秒延迟），风格与快捷指令标签一致。
 
 ## [3.3.1] - 2026-11-14
 
 ### Fixed
 
-- **Topic dropdown opens blank / search overlay covers the title** (`web/index.html`, `web/app.js`, `web/style.css`): v3.3.0 used native `<select>`, whose option text looked dark and appeared blank when opened in Electron's dark theme; also the session panel reused by 🔍 was `position:fixed; top:0` full-screen overlay, covering the "Conversation history / Clear" title row.
-- Changed to a **custom topic dropdown**: the tool row has `[Last 7 days ▾] [All conversations ▾] [🔍]`. The menu opened by clicking the trigger or 🔍 sits **directly below** the tool row (not touching the title), with a dark background and bright text, grouping topics as Today / This week / Earlier; the top of the menu has a search box that filters by title as you type, clicking an entry shows that topic's messages below and updates the trigger label, and clicking outside closes it. Native select and full-screen overlays are removed completely.
+- **话题下拉点开空白 / 搜索弹层压住标题**（`web/index.html`、`web/app.js`、`web/style.css`）：v3.3.0 用的是原生 `<select>`，在 Electron 深色主题里选项文字偏暗、点开看着像空白；且 🔍 复用的会话面板是 `position:fixed; top:0` 全屏覆盖，会压在「对话记录 / 清空」标题行上。
+- 改为**自绘话题下拉**：工具行放 `[最近 7 天 ▾] [全部对话 ▾] [🔍]`。点触发器或 🔍 展开的菜单贴在工具行**正下方**（不碰标题），深色底 + 亮色文字，按 今天/本周/更早 分组列出话题；菜单顶部带搜索框，输入即按标题过滤，点某条在下方显示该话题消息并更新触发器文案，点外部关闭。彻底移除原生 select 与全屏弹层。
 
 ## [3.3.0] - 2026-11-14
 
 ### Added
 
-- **Main window conversation history header changed to "date + topic dropdown + search topics"** (`web/index.html`, `web/app.js`, `web/style.css`): the top tool row used to be "Last 7 days ▾ + search content input box" and now becomes `[Last 7 days ▾] [All conversations ▾] [🔍]`.
-  - Topic dropdown (new `#chatTopicSelect`): defaults to "All conversations" showing the day-by-day message stream; selecting a specific topic shows only that topic's exchange messages below (from `/api/sessions/{id}/messages`). Dropdown items are grouped as Today / This week / Earlier.
-  - 🔍 icon button (replaces the old search content box): opens the "All sessions" panel with a search box `#chatSessionsSearch` at the top; typing filters by topic title, and clicking an entry switches the main window content and syncs the top dropdown.
+- **主窗对话记录顶部改为「日期 + 话题下拉 + 搜索话题」**（`web/index.html`、`web/app.js`、`web/style.css`）：顶部工具行原来是「最近 7 天 ▾ + 搜索内容输入框」，现在变成 `[最近 7 天 ▾] [全部对话 ▾] [🔍]`。
+  - 话题下拉（新增 `#chatTopicSelect`）：默认「全部对话」显示按天消息流；选某个具体话题，下方只显示该话题的往来消息（取自 `/api/sessions/{id}/messages`）。下拉项按 今天 / 本周 / 更早 分组。
+  - 🔍 图标按钮（替掉原搜索内容框）：点击弹出「全部会话」面板，面板顶部带搜索框 `#chatSessionsSearch`，输入即按话题标题过滤，点某条直接切换主窗内容并同步顶部下拉。
 
 ## [3.2.2] - 2026-11-14
 
 ### Fixed
 
-- **Quick commands disappear after restart** (`lib/config.js`): `loadConfig()` only read the three fields `tts`/`whisper`/`system` when merging config. Although `quickCommands` was written to `~/.jarvis/config.json` by `POST /api/quick`, it was never read back at startup, so every restart `GET /api/quick` returned nothing and all configured quick commands were lost. Now default values include `quickCommands: []`, and it is explicitly read back from disk.
-- **Saving settings wipes quick commands** (`server.js`): `POST /api/config` overwrote the whole file; the settings page body had no `quickCommands`, so saving settings once deleted the saved quick commands on disk. Now writes always preserve the current in-memory `quickCommands`, so they are maintained solely by `/api/quick`.
-- **Quick commands not synced between small window and main app** (`lib/state.js`, `server.js`, `web/quick.js`): previously both windows kept their own in-memory list; the main window never refreshed after mount and the small window refreshed only when it gained focus, so changes in one were not visible in the other. Now after saving quick commands the server broadcasts the named SSE event `quick`, and `quick.js` in all windows refreshes automatically on receipt (the window currently editing skips refresh so input is not interrupted).
+- **快捷指令重启后消失**（`lib/config.js`）：`loadConfig()` 合并配置时只读 `tts`/`whisper`/`system` 三个字段，`quickCommands` 虽然被 `POST /api/quick` 写进了 `~/.jarvis/config.json`，但启动时从不读回，导致每次重启 `GET /api/quick` 都返回空、设置的快捷指令全没。现在默认值加 `quickCommands: []`，并显式从磁盘读回。
+- **保存设置会顺带抹掉快捷指令**（`server.js`）：`POST /api/config` 是整份覆盖写盘，设置页提交的 body 里没有 `quickCommands`，保存一次设置就把磁盘上已存的快捷指令一起删了。现在写入时固定保留当前内存中的 `quickCommands`，使其只由 `/api/quick` 独占维护。
+- **小窗和主 app 快捷指令不同步**（`lib/state.js`、`server.js`、`web/quick.js`）：之前两个窗口各持一份内存列表，主窗口 mount 后从不刷新，小窗只在自己获焦点时刷新——在一边改了另一边看不到。现在服务端保存快捷指令后经 SSE 广播命名事件 `quick`，所有窗口的 `quick.js` 收到即自动刷新（正在编辑的窗口跳过，不打断输入）。
 
 ## [3.2.1] - 2026-11-02
 
 ### Fixed
 
-- **Floating ball did not sit at the very bottom of the screen** (`electron/main.js`): previously it only reached "screen bottom − 22px" because macOS constrains window bottom edges by default. Five window configurations tested (default / `type:'panel'` / `resizable` / various levels) all stopped at 1010; only `enableLargerThanScreen: true` let the window reach y=1032 (bottom edge 1112 = screen bottom). The ball now truly sits at the very bottom of the screen.
+- **悬浮球没贴到屏幕最底**（`electron/main.js`）：之前只做到「屏幕底 −22px」，因为 macOS 默认会约束窗口底边。实测五种窗口配置（默认 / `type:'panel'` / `resizable` / 各种层级）都停在 1010，只有 `enableLargerThanScreen: true` 能让窗口落到 y=1032（底边 1112 = 屏幕底）。现在球真正贴着屏幕最下方。
 
 ## [3.2.0] - 2026-11-02
 
 ### Added
 
-- **Additional common slash commands** (`server.js`, `web/app.js`, `web/panel.js`): added `/goal` (optional conditions), `/context`, `/cost`, and `/agents`. All four work in `-p` mode and are forwarded directly to the Claude Code CLI without going through JARVIS local logic; `/goal` keeps a session-level goal.
-- `/help` text updated accordingly, and the unknown-command hint now lists all available commands.
+- **补充常用斜杠命令**（`server.js`、`web/app.js`、`web/panel.js`）：新增 `/goal`（可带条件）、`/context`、`/cost`、`/agents`。这四条在 `-p` 模式下实测可用，直接转发给 Claude Code CLI 执行，不走 JARVIS 本地逻辑；`/goal` 会保留会话级目标。
+- `/help` 文案同步更新，未知命令的提示里也列全了可用命令。
 
 ### Fixed
 
-- **Up/down keys not working in the main window slash menu** (`web/app.js`): previously the main window only handled Enter and did not wire arrow keys; now `↑`/`↓` select, `Enter` executes, and `Esc` closes, consistent with the panel.
-- **Main window `/resume` session list covered by the chat panel** (`web/style.css`): the session list z-index 60 was lower than the chat panel's 280; changed to 400.
+- **主窗口斜杠菜单上下键无效**（`web/app.js`）：之前主窗口只处理回车，方向键没接；现在 `↑`/`↓` 选择、`Enter` 执行、`Esc` 关闭，和面板一致。
+- **主窗口 `/resume` 会话列表被聊天面板盖住**（`web/style.css`）：会话列表 z-index 60 低于聊天面板的 280，改成 400。
 
 ## [3.1.2] - 2026-11-02
 
 ### Changed
 
-- **Quick commands show only configured slots** (`web/quick.js`): previously all 1-5 were drawn, and clicking an empty slot entered edit mode, conflicting with "click = use". Now empty slots are not shown, and only `+` enters edit mode (where you pick slot 1-5); after saving it returns to normal state. Left-click = use, right-click = edit/clear. When 1-5 are all full, clicking `+` suggests using right-click to edit.
+- **快速指令只显示已配置的号**（`web/quick.js`）：之前 1-5 全部画出来，空槽位点一下就进编辑，和「点击 = 使用」冲突。现在空位不显示，`+` 才进编辑（编辑器里再选 1-5 号），保存后回到普通状态。左键 = 使用，右键 = 修改/清空。1-5 都满时点 `+` 提示改用右键修改。
 
 ## [3.1.1] - 2026-11-02
 
 ### Added
 
-- **Quick command hover tooltips** (`web/quick.js`, `web/quick.css`): moving the mouse over a label immediately shows the full command (custom tooltip without the system's 1-second delay); configured ones also show "right-click to edit / clear".
-- **Right-click to edit quick commands**: right-clicking any label opens the editor prefilled with the original text; press Enter to save. Saving an empty value deletes that slot.
+- **快速指令悬停提示**（`web/quick.js`、`web/quick.css`）：鼠标移到标签上立刻显示指令全文（自绘提示，不等系统那 1 秒延迟），已配置的还提示「右键修改 / 清空」。
+- **右键修改快速指令**：右键任意标签打开编辑器并预填原文，改完回车保存；清空保存即删除该号。
 
 ## [3.1.0] - 2026-11-02
 
 ### Added
 
-- **Quick commands** (`web/quick.js`, `web/quick.css`, `server.js`): a row of `1 2 3 4 5 +` labels above the input box. Click `+` to open an editor, enter a command (e.g. "Open Xiaoke") and press Enter to store it in the currently selected slot; clicking a configured label fills the text into the input box and sends on Enter. Saving an empty value deletes that slot. Data is stored in `quickCommands` in `~/.jarvis/config.json`, shared by the main window and menu bar panel; the panel refreshes when it regains focus.
-- **Main window slash command menu** (`web/app.js`, `web/index.html`, `web/style.css`): consistent with the panel; typing `/` pops up `/new` `/rename` `/resume` `/compact` `/status` `/help`, with up/down keys to select and Enter to execute. `/rename` directly renames the current session; `/resume` switches in a full-screen session list, where each row has a ✎ for inline renaming.
+- **快速指令**（`web/quick.js`、`web/quick.css`、`server.js`）：输入框上方一排 `1 2 3 4 5 +` 标签。点 `+` 打开编辑器，输入指令（如「打开小可」）并回车存到当前选中的号；点已配置的标签，文字直接填进输入框，回车发送。留空保存即删除该号。数据存在 `~/.jarvis/config.json` 的 `quickCommands`，主窗口和菜单栏面板共用；面板重新获得焦点时会刷新。
+- **主窗口斜杠命令菜单**（`web/app.js`、`web/index.html`、`web/style.css`）：和面板一致，输入 `/` 弹出 `/new` `/rename` `/resume` `/compact` `/status` `/help`，上下键选择、回车执行。`/rename` 直接改当前会话名；`/resume` 在全屏会话列表里切换，每行 ✎ 就地改名。
 
 ## [3.0.0] - 2026-11-02
 
 ### Added
 
-- **Menu bar status icon** (`electron/main.js`, `electron/tray/*`, `scripts/make-tray-icons.py`): sound-bar design (asymmetric 4B, top gradient), with the script generating 18px and @2x 36px sets. The four status colors match the floating ball exactly (standby cyan, listening green, thinking orange, output purple). The main process subscribes to the backend `/api/state` SSE, swaps the icon whenever state changes, and reconnects 2 seconds after disconnect.
-- **Menu bar dropdown panel** (`web/panel.html`, `web/panel.css`, `web/panel.js`): clicking the menu bar icon opens a 360×540 panel directly below the icon, showing the last 30 conversations + an input box; Enter sends and the reply streams; click the icon again / click elsewhere / Esc to collapse. The small dot on the left of the title bar changes color with the current state.
-- **Session reuse of Claude Code's own sessions** (`lib/sessions.js`, `lib/frameworks/claude.js`, `server.js`): no longer manages a separate local set of topics. It reads `~/.claude/projects/<cwd-slug>/<uuid>.jsonl` directly to list sessions, with title priority `custom-title` > `ai-title` > first user message; switching session = kill process + `claude --resume <id>`; new session = `--session-id <uuid>` (optionally with `-n` naming).
-- **Renaming via the official path**: for a non-current session use `claude -p --resume <id> "/rename <name>"` (num_turns=0, no model call); for the currently running session use the CLI's `rename_session` control request without restarting the process.
-- **Panel dropdown = last 10 sessions**; typing `/resume` opens the full list (grouped "Today / This week / Earlier", each row with ✎ for inline renaming). If the current session is not among the last N, it is automatically pinned and added to the list.
-- **Three title-bar buttons** (`web/panel.html|css|js`): clear (equivalent to `/clear`, starts a new session), rename (dropdown turns into an inline input, Enter saves / Esc cancels), new (new topic). The buttons use SVG icons, with spacing before the dropdown.
-- **Pin button** (`web/panel.*`, `electron/main.js`, `electron/preload.js`): top-right of the title bar. When pinned, the panel no longer auto-collapses on blur and stays on top (`pop-up-menu` level); the title bar itself is a drag region (`-webkit-app-region: drag`), so once pinned you can drag it anywhere. Panel height is also changed from 460 to 540.
-- **Stop button** (`web/panel.*`, `server.js`, `lib/frameworks/claude.js`, `lib/chat.js`): to the right of the input box and left of the send button, clickable only while running. On click it first sends `POST /api/chat/stop` to send an `interrupt` control request to the CLI (if not stopped in 1.5 seconds, kills the process), then aborts the frontend fetch; the bubble shows "Stopped" and the state returns to standby. Verified: a 31-second request was interrupted immediately on stop, and the next message got a normal reply in 0.9 seconds.
-- **Slash command completion**: typing `/` pops up the command menu (`/new`, `/rename`, `/resume`, `/compact`, `/status`, `/help`), supporting up/down selection and Enter execution; `/new name` and `/rename name` take arguments directly.
-- **Thinking timer**: the first token from the model sometimes takes over 50 seconds (measured 51–59 seconds); while waiting the bubble shows `Thinking… 12s`, and after 30 seconds appends "The model is responding slowly; still working" so it is not mistaken for a hang.
-- **`silent` request** (`server.js`): `/api/chat/stream` sent by the panel includes `silent: true`, so the server does not enter the `speaking` state and thus does not trigger TTS — manually typed input is inconvenient to speak aloud anyway. When a silent request finishes, the server itself returns state to `standby`.
+- **菜单栏状态图标**（`electron/main.js`、`electron/tray/*`、`scripts/make-tray-icons.py`）：音柱造型（4B 非对称，顶部渐变），脚本生成 18px / @2x 36px 两套。四种状态色与悬浮球完全一致（待机青、聆听绿、思考橙、输出紫）。main 进程订阅后端 `/api/state` 的 SSE，状态一变就换图标，断线 2 秒重连。
+- **菜单栏下拉面板**（`web/panel.html`、`web/panel.css`、`web/panel.js`）：点菜单栏图标在图标正下方弹出 360×540 面板，显示最近 30 条对话 + 输入框，回车发送、流式显示回复；再点图标 / 点到别处 / Esc 收起。标题栏左侧小圆点跟随当前状态变色。
+- **会话复用 Claude Code 自己的**（`lib/sessions.js`、`lib/frameworks/claude.js`、`server.js`）：不再本地管一套话题。直接读 `~/.claude/projects/<cwd-slug>/<uuid>.jsonl` 列会话，标题取 `custom-title` > `ai-title` > 首条用户消息；切换会话 = 杀进程 + `claude --resume <id>`；新建 = `--session-id <uuid>`（可带 `-n` 命名）。
+- **改名走官方路径**：非当前会话用 `claude -p --resume <id> "/rename <名字>"`（num_turns=0，不调模型）；当前正在跑的会话走 CLI 的 `rename_session` 控制请求，不重启进程。
+- **面板下拉 = 最近 10 个会话**；输入 `/resume` 打开全量列表（分组「今天/本周/更早」，每行 ✎ 就地改名）。当前会话不在最近 N 个里时会自动置顶补进列表。
+- **标题栏三个按钮**（`web/panel.html|css|js`）：清空（等于 `/clear`，开新会话）、改名（下拉就地变成输入框，回车保存 / Esc 取消）、新增（新话题）。按钮用 SVG 图标，跟下拉之间留了间距。
+- **钉住按钮**（`web/panel.*`、`electron/main.js`、`electron/preload.js`）：标题栏右上角。钉住后失焦不再自动收起，面板常驻前台（层级 `pop-up-menu`）；标题栏本身是拖拽区（`-webkit-app-region: drag`），钉住后可以拖到你想要的位置。面板高度同时从 460 调到 540。
+- **停止按钮**（`web/panel.*`、`server.js`、`lib/frameworks/claude.js`、`lib/chat.js`）：输入框右侧、发送按钮左边，执行中才可点。点击后先 `POST /api/chat/stop` 给 CLI 发 `interrupt` 控制请求（1.5 秒没停就杀进程），再中断前端 fetch；气泡显示「已停止」，状态回 standby。实测 31 秒的请求点停止后立即中断，下一条消息 0.9 秒正常回复。
+- **斜杠命令补全**：输入 `/` 弹出命令菜单（`/new`、`/rename`、`/resume`、`/compact`、`/status`、`/help`），支持上下键选择、Enter 执行；`/new 名字`、`/rename 名字` 直接带参数。
+- **思考计时**：模型首个字有时要 50 秒以上才回（实测 51–59 秒），等待时气泡显示 `思考中… 12s`，超过 30 秒追加「模型响应较慢，仍在处理」，避免被当成卡死。
+- **`silent` 请求**（`server.js`）：面板发出的 `/api/chat/stream` 带 `silent: true`，服务端不走 `speaking` 状态，因此不会触发 TTS——手工输入的场景本来就不方便出声。静默请求结束时由服务端自己把状态收回 `standby`。
 
 ### Changed
 
-- **Floating ball default position changed to bottom-right of the screen** (`electron/main.js`, `web/style.css`): uses full-screen `bounds` instead of workArea, and the window level is raised to `status` (25, above Dock's 20). The key point is that **it must be positioned again after `show()`** — both constructor parameters and `setPosition` before show get overridden by macOS.
-- **System limitation**: macOS 26 hard-caps normal window bottom edges at "screen bottom − 22px"; all four levels `status` / `pop-up-menu` / `screen-saver` / `main-menu` stop at y=1010 (screen 1112). So the ball inside the window is changed to `bottom: 0`, leaving the ball bottom 22px from the screen bottom and 8px from the right edge.
+- **悬浮球默认位置改为贴屏幕右下角**（`electron/main.js`、`web/style.css`）：改用整屏 `bounds` 而不是 workArea，窗口层级提到 `status`（25，高于 Dock 的 20）。关键点是**必须在 `show()` 之后再摆一次**——构造参数和 show 之前的 `setPosition` 都会被 macOS 覆盖。
+- **系统限制**：macOS 26 把普通窗口的底边硬性卡在「屏幕底 −22px」，换 `status` / `pop-up-menu` / `screen-saver` / `main-menu` 四个层级都一样（实测全部停在 y=1010，屏幕 1112）。所以球在窗口内改成 `bottom: 0`，最终球底距屏幕底 22px、距右边 8px。
 
 ## [2.5.7] - 2026-10-29
 
 ### Fixed
 
-- **Cmd+C / Cmd+V and other shortcuts accidentally triggering long-press-to-talk** (`electron/asr-helper/jarvis-asr.swift`, `web/app.js`): previously only a 150ms threshold blocked it; when pressing Cmd+C, Cmd went down first and after 150ms it accidentally triggered PTT recording, especially noticeable after switching to a fast local TTS. Now while Cmd is held, pressing any other key is treated as a shortcut and cancels the long press; if the long press has already triggered (PTT is recording), the helper emits a new `cmd_cancel` event and the frontend aborts silently — no command, no TTS, straight back to standby.
-- Cancellation happens the moment the key arrives, so the 150ms threshold is unchanged and the long-press feel is unaffected.
+- **Cmd+C / Cmd+V 等快捷键误触发长按说话**（`electron/asr-helper/jarvis-asr.swift`、`web/app.js`）：原来只靠 150ms 阈值挡，按 Cmd+C 时 Cmd 先按下、满 150ms 就误触发 PTT 开始录音，换成响应快的本地 TTS 后特别明显。现在 Cmd 按住期间只要按下任何其他键，就判定为快捷键并取消长按；如果长按已经触发（PTT 已在录音），helper 补发新事件 `cmd_cancel`，前端静默中止——不发命令、不发 TTS，直接回 standby。
+- 取消时机在按键到达的瞬间，所以阈值保持 150ms 不变，长按手感不受影响。
 
 ## [2.5.6] - 2026-10-22
 
 ### Added
 
-- **`npm run build:dmg`** (`scripts/build-dmg.sh`, `package.json`): produces a distributable DMG at `~/Desktop/JARVIS-<version>-arm64.dmg`. Flow: build .app → ad-hoc sign → assemble staging dir → `hdiutil` to create DMG → clean temp artifacts.
-- **DMG contents** (templates in `scripts/dmg/`, `__VERSION__` auto-replaced): `JARVIS.app`, `install.sh` (installs to /Applications + clears quarantine + initializes `~/.jarvis`), the installation guide (can be pasted whole to the recipient's Claude Code), `agent-CLAUDE.md` (default agent template).
-- **Must sign before building the DMG**: with `identity: null` in config (no developer certificate), electron-builder does not sign, and an unsigned .app is removed by Gatekeeper on macOS 26, so recipients cannot install it at all.
+- **`npm run build:dmg`**（`scripts/build-dmg.sh`、`package.json`）：出一条可分发的 DMG，产物 `~/Desktop/JARVIS-<版本>-arm64.dmg`。流程：打 .app → ad-hoc 签名 → 组装暂存目录 → `hdiutil` 出 DMG → 清理临时产物。
+- **DMG 内容**（模板在 `scripts/dmg/`，`__VERSION__` 自动替换）：`JARVIS.app`、`install.sh`（装到 /Applications + 清 quarantine + 初始化 `~/.jarvis`）、`安装说明.md`（可直接整段丢给对方的 Claude Code）、`agent-CLAUDE.md`（默认 agent 模板）。
+- **必须先签名再打 DMG**：配置里 `identity: null`（没有开发者证书），electron-builder 不签名，未签名 .app 在 macOS 26 上会被 Gatekeeper 清掉，对方根本装不上。
 
 ### Note
 
-- arm64 only; Intel Macs cannot run it.
+- 只出 arm64，Intel Mac 跑不了。
 
 ## [2.5.5] - 2026-10-21
 
 ### Fixed
 
-- **Novelty voices mixed into the Web Speech voice list** (`web/app.js`, `web/index.html`): filters out Apple's Eddy/Flo/Grandma/Grandpa/Reed/Rocko/Sandy/Shelley (one version each for mainland/Taiwan, 16 total), whose character voices do not speak properly. Now only normal Chinese voices are shown (Tingting zh-CN, Meijia zh-TW), with a hint: more voices can be downloaded in System Settings → Accessibility → Spoken Content → System Voice → Manage Voices.
+- **Web Speech 音色列表混入趣味音色**（`web/app.js`、`web/index.html`）：过滤 Apple 的 Eddy/Flo/Grandma/Grandpa/Reed/Rocko/Sandy/Shelley（大陆/台湾各一版，共 16 个），这些角色音播报不正常。现在只显示正常中文音色（婷婷 zh-CN、美嘉 zh-TW），并加提示：更多音色可在 系统设置 → 辅助功能 → 朗读内容 → 系统声音 → 管理声音 下载。
 
 ## [2.5.4] - 2026-10-21
 
 ### Added
 
-- **`/compact` command** (`server.js`): passes `/compact` through to the Claude CLI, letting the CLI truly compact the current session context (verified returning `compact_result: success`), then replies "Context compacted.". Key facts are still retained after compaction (verified that a secret phrase could still be answered after compaction). Supported by both streaming and non-streaming APIs.
+- **`/compact` 命令**（`server.js`）：把 `/compact` 透传给 Claude CLI，由 CLI 真正压缩当前会话上下文（实测返回 `compact_result: success`），完成后回复「已压缩上下文。」。压缩后仍保留关键事实（实测暗号在压缩后仍能答出）。流式与非流式接口都支持。
 
 ### Changed
 
-- `/help` text adds `/compact` and explains that other Claude Code interactive commands are unavailable.
+- `/help` 文案加入 `/compact`，并说明其他 Claude Code 交互式命令不可用。
 
 ## [2.5.3] - 2026-10-21
 
 ### Fixed
 
-- **Old messages still shown after "+ New topic"** (`web/app.js`): the session reset itself worked (verified with a unique secret phrase; the new topic really did not know the old phrase), but the panel did not clear/filter old records, making it look like context still existed. Now clicking + clears the panel and shows only messages after that point, plus a "Show all history" link.
-- **Slash commands not recognized** (`server.js`): Claude Code interactive commands are unavailable in stream-json mode (verified that `/help` returns "isn't available in this environment"). JARVIS now handles `/new`, `/clear`, `/reset`, `/help`, `/status`, `/model` locally, gives a clear hint for unknown commands, and no longer sends them to the model.
+- **「+ 开启新话题」后旧消息仍显示**（`web/app.js`）：会话 reset 本身有效（用唯一暗号验证过，新话题后确实不知道旧暗号），但面板没有清空/过滤旧记录，看起来像上下文还在。现在点 + 后清空面板并只显示该时间点之后的消息，另加「显示全部历史」链接。
+- **斜杠命令不被识别**（`server.js`）：Claude Code 的交互式命令在 stream-json 模式下不可用（实测 `/help` 会回 "isn't available in this environment"）。现在由 JARVIS 本地处理 `/new`、`/clear`、`/reset`、`/help`、`/status`、`/model`，未知命令给出明确提示，不再发给模型。
 
 ### Note
 
-- "New topic" only clears conversation context; the agent's `~/.jarvis/agent/CLAUDE.md` and memory are still loaded (that is its persistent persona/rules, not part of the previous conversation round).
+- 「新话题」只清对话上下文；agent 的 `~/.jarvis/agent/CLAUDE.md` 与记忆仍会加载（这是它的常驻人设/规则，不属于上一轮对话）。
 
 ## [2.5.2] - 2026-10-21
 
 ### Added
 
-- **SiliconFlow model dropdown lists MOSS by default** (`web/app.js`, `web/index.html`): without clicking "Fetch", the dropdown includes `FunAudioLLM/CosyVoice2-0.5B` (slow, 5-12s) and `fnlp/MOSS-TTSD-v0.5` (fast, ~1s), annotated with measured latency. After switching models, click ▶ to preview; **the current config is not changed unless you click Save**.
+- **硅基流动模型下拉默认列出 MOSS**（`web/app.js`、`web/index.html`）：不用点「拉取」，下拉默认包含 `FunAudioLLM/CosyVoice2-0.5B`（慢 5-12s）和 `fnlp/MOSS-TTSD-v0.5`（快 ~1s），并标注实测延迟。切换模型后点 ▶ 试听即可，**不点保存不会改动当前配置**。
 
 ### Changed
 
-- None. Existing config (CosyVoice2 + alex) remains unchanged.
+- 无。现有配置（CosyVoice2 + alex）保持不变。
 
 ## [2.5.1] - 2026-10-21
 
 ### Fixed
 
-- **Empty Web Speech voice list** (`web/app.js`): on first render `config` had not finished loading, so reading `config.tts.voice` threw and aborted the entire list render. Added null protection, plus a `voiceschanged` listener, and extended polling from 2s to 5s (in Electron the voice list may appear later than page ready).
-- **Web Speech voice list shows only Chinese voices** (`web/app.js`): filters `zh-*`, no longer mixing in 180 foreign voices.
+- **Web Speech 音色列表为空**（`web/app.js`）：首次渲染时 `config` 还没加载完，读 `config.tts.voice` 抛错，导致整个列表渲染中断。加 null 保护，并增加 `voiceschanged` 监听、把轮询从 2s 延长到 5s（Electron 里音色列表可能晚于页面就绪才出现）。
+- **Web Speech 音色列表只显示中文**（`web/app.js`）：过滤 `zh-*`，不再混入 180 个外语音色。
 
 ### Changed
 
-- **Local TTS voice changed to a dropdown** (`server.js`, `web/index.html`, `web/app.js`): added `GET /api/tts/voices?provider=local`, listing "Default voice" + cloned voices under `~/.myagents/tts/voices/`, so users no longer have to type a voice name.
-- Local TTS is still started on demand and unloaded after 5 minutes idle: measured about 3.4GB idle and about 3.5GB after synthesis, not suitable for staying resident.
+- **本地 TTS 音色改为下拉**（`server.js`、`web/index.html`、`web/app.js`）：新增 `GET /api/tts/voices?provider=local`，列出「默认音色」+ `~/.myagents/tts/voices/` 里已克隆的音色，不再让用户手输音色名。
+- 本地 TTS 仍然按需启动、空闲 5 分钟卸载：实测空闲约 3.4GB、合成后约 3.5GB，不适合常驻。
 
 ## [2.5.0] - 2026-10-21
 
 ### Added
 
-- **Local TTS (Qwen)** (`lib/local-tts.js`, `server.js`, `web/`): new "Local Qwen" TTS provider option. Starts `~/.myagents/tts/tts-server` on demand (OpenAI-compatible `/v1/audio/speech`, 24kHz WAV) and unloads automatically after 5 minutes idle. **This only adds an option; the default remains the original provider.**
-- **Local ASR (FunASR-Nano)** (`electron/asr-helper/jarvis-asr.swift`, `server.js`, `web/`): new "Local FunASR" ASR engine option. Cmd long-press recording → helper outputs 16kHz mono WAV → `POST /api/asr` forwards to esp-server's `/api/asr/test`. **The default remains macOS system ASR; wake word detection still uses system ASR, and local ASR is used only for PTT.**
-- The settings panel adds the local TTS model directory/port/voice and local ASR service address/token (leave token empty to auto-read `~/.esp-server/.env`).
+- **本地 TTS（Qwen）**（`lib/local-tts.js`、`server.js`、`web/`）：新增「本地 Qwen」TTS 提供商选项。按需拉起 `~/.myagents/tts/tts-server`（OpenAI 兼容 `/v1/audio/speech`，24kHz WAV），空闲 5 分钟自动卸载。**只是新增选项，默认仍是原来的提供商。**
+- **本地 ASR（FunASR-Nano）**（`electron/asr-helper/jarvis-asr.swift`、`server.js`、`web/`）：新增「本地 FunASR」ASR 引擎选项。Cmd 长按录音 → helper 输出 16kHz 单声道 WAV → `POST /api/asr` 转发到 esp-server 的 `/api/asr/test`。**默认仍是 macOS 系统 ASR；唤醒词仍走系统 ASR，本地 ASR 只用于 PTT。**
+- 设置面板新增本地 TTS 的模型目录/端口/音色，以及本地 ASR 的服务地址/Token（Token 留空自动读 `~/.esp-server/.env`）。
 
 ### Removed
 
-- **"Service port" in settings**: Electron always connects to 7777, so changing this value disconnects the window and is effectively useless.
-- **"Session mode" (single/persistent) in settings**: `continueSession` is stored but never used in either framework adapter, effectively useless.
+- **设置里的「服务端口」**：Electron 固定连 7777，改这个值会让窗口失联，实际无效。
+- **设置里的「会话模式」（单次/持久）**：`continueSession` 在两个框架适配器里都只存不用，实际无效。
 
 ### Fixed
 
-- The local TTS child process is now cleaned up when JARVIS exits (explicit SIGTERM/SIGINT handling; previously orphan processes were left behind).
+- 本地 TTS 子进程在 JARVIS 退出时会被一起清理（SIGTERM/SIGINT 显式处理，此前会留下孤儿进程）。
 
 ### Technical
 
-- Swift helper adds a local recording mode: `AVAudioConverter` converts to 16kHz mono Int16 and writes WAV to `~/.jarvis/tmp/`; handles only PTT and is mutually exclusive with wake-word mode.
-- `POST /api/asr` applies a path whitelist (only `~/.jarvis/tmp/`) and proxies to esp-server, deleting the temporary WAV after forwarding.
+- Swift helper 新增本地录音模式：`AVAudioConverter` 转 16kHz mono Int16，写 WAV 到 `~/.jarvis/tmp/`；只处理 PTT，且与唤醒词模式互斥。
+- `POST /api/asr` 做路径白名单（只允许 `~/.jarvis/tmp/`）并代理到 esp-server，转发后删除临时 WAV。
 
 ## [2.4.1] - 2026-10-21
 
 ### Fixed
 
-- **codex process is no longer recreated after exiting** (`lib/frameworks/codex.js`): `_drain` now adds "re-spawn if process is gone" (aligned with ClaudeSession). Previously, once codex exited, Codex mode permanently stopped working (the 30s timeout would also kill the process, effectively bricking itself)
-- **Codex repeats the previous round's answer when starting a new topic** (`lib/frameworks/codex.js`): `reset()` now sends `turn/interrupt` first to abort the in-progress turn, and gates late notifications from old turns by `turnId`
-- **codex skipping MCP previously did not work** (`lib/frameworks/codex.js`): codex does not accept `mcp_servers:{}` (an empty table does not override the original config); now it parses server names from `~/.codex/config.toml` and sets `enabled:false` on each
-- **May still be running Codex after switching back to "Default"** (`lib/config.js`): when `agentMode` is not `custom`, force `framework='claude'`
-- **Working directory cannot be restored after switching back to "Default"** (`server.js`): no longer overwrite `config.system.agentDir` with the resolved result; instead resolve it at use time
-- **codex errors were swallowed** (`lib/frameworks/codex.js`): rejected `turn/start` / `error` notification / error item now fail the request immediately instead of waiting until timeout
-- **"Start new topic" reset the wrong session** (`server.js`): `/api/reset` now passes `skipMCP` and codex approval/sandbox so the cache key aligns with the actually running session
-- The settings panel's "Quick select" dropdown was hidden by `display:none`, making the feature unreachable
-- Model dropdown threw a null error reading `config.system` when config had not finished loading
+- **codex 进程退出后不再重建**（`lib/frameworks/codex.js`）：`_drain` 里补上「进程没了就重新 spawn」（对齐 ClaudeSession）。此前 codex 一旦退出，Codex 模式会永久失效（30s 超时也会杀进程，等于自我砖化）
+- **codex 开新话题会说出上一轮的答案**（`lib/frameworks/codex.js`）：`reset()` 现在先发 `turn/interrupt` 中断进行中的 turn，并按 `turnId` 门禁过滤迟到的旧轮通知
+- **codex 跳过 MCP 之前不生效**（`lib/frameworks/codex.js`）：codex 不接受 `mcp_servers:{}`（空表不覆盖原配置），改为从 `~/.codex/config.toml` 解析 server 名逐个 `enabled:false`
+- **切回「默认」后可能仍在跑 Codex**（`lib/config.js`）：`agentMode` 非 `custom` 时强制 `framework='claude'`
+- **切回「默认」后工作目录无法恢复**（`server.js`）：不再用解析结果覆盖 `config.system.agentDir`，改为在使用时解析
+- **codex 的错误被吞掉**（`lib/frameworks/codex.js`）：`turn/start` 被拒 / `error` 通知 / error item 现在让请求立即失败，不再干等到超时
+- **「开启新话题」重置错了 session**（`server.js`）：`/api/reset` 补传 `skipMCP` 与 codex 审批/沙箱，cache key 与实际运行的 session 对齐
+- 设置面板的「快捷选择」下拉之前被 `display:none` 藏住，功能不可达
+- 模型下拉在 config 未加载完时读 `config.system` 报 null 错
 
 ### Changed
 
-- **`/api/models?framework=codex` merges the model list** (`lib/models.js`): reads the full model list from `model_catalog_json`, not just the current one
+- **`/api/models?framework=codex` 合并模型清单**（`lib/models.js`）：读 `model_catalog_json` 里的完整模型列表，不再只有当前这一个
 
 ## [2.4.0] - 2026-10-21
 
 ### Added
 
-- **Support for switching to the Codex framework** (`lib/frameworks/codex.js`): persistent JSON-RPC session based on `codex app-server`, preserving multi-turn context, with token-by-token streaming output
-- **Two-state Agent mode setting** (`web/index.html`, `web/app.js`): "Default" keeps Claude Code + `~/.jarvis/agent` unchanged; "Custom" lets you specify the framework and project directory
-- **Framework adapter layer** (`lib/frameworks/`): `protocol.js` / `claude.js` / `codex.js` / `index.js`, with zero JARVIS business dependencies, and the whole directory can be copied to other projects for reuse
-- **Configurable Codex approval policy and sandbox** (`config.system.codexApprovalPolicy` / `codexSandbox`): defaults `never` + `danger-full-access` (aligned with Claude's `bypassPermissions`), can be tightened in the settings panel
-- **Quick selection of candidate agent directories** (`GET /api/agent-dirs`, `lib/models.js`): scans two levels and lists directories containing `AGENTS.md` / `CLAUDE.md`
-- **Native directory picker** (`electron/main.js`, `electron/preload.js`): "Browse…" button in the settings panel
+- **支持切换到 Codex 框架**（`lib/frameworks/codex.js`）：基于 `codex app-server` 的 JSON-RPC 常驻会话，多轮上下文保持，逐 token 流式输出
+- **Agent 模式两态设置**（`web/index.html`、`web/app.js`）：「默认」保持 Claude Code + `~/.jarvis/agent` 不变，「自定义」可指定框架与项目目录
+- **框架适配层**（`lib/frameworks/`）：`protocol.js` / `claude.js` / `codex.js` / `index.js`，零 JARVIS 业务依赖，可整目录拷到其他项目复用
+- **Codex 审批策略与沙箱可配置**（`config.system.codexApprovalPolicy` / `codexSandbox`）：默认 `never` + `danger-full-access`（与 Claude 的 `bypassPermissions` 对齐），可在设置面板收紧
+- **候选 agent 目录快捷选择**（`GET /api/agent-dirs`、`lib/models.js`）：扫描两层，列出含 `AGENTS.md` / `CLAUDE.md` 的目录
+- **原生目录选择器**（`electron/main.js`、`electron/preload.js`）：设置面板「浏览…」按钮
 
 ### Changed
 
-- **`/api/models` branches by framework** (`server.js`): with `?framework=codex` it reads `~/.codex/config.toml` and merges the full model list from `model_catalog_json`
-- **`lib/chat.js` split into a thin shell** (`lib/chat.js`, `lib/frameworks/claude.js`): `ClaudeSession` moved into the adapter layer with zero logic change, only replacing logger with an injected log callback
-- **Framework-aware settings**: the model dropdown fetches data by framework; Codex-specific approval/sandbox controls show only when Codex is selected
+- **`/api/models` 按框架分流**（`server.js`）：`?framework=codex` 时读 `~/.codex/config.toml`，并合并 `model_catalog_json` 里的完整模型清单
+- **`lib/chat.js` 拆成薄壳**（`lib/chat.js`、`lib/frameworks/claude.js`）：`ClaudeSession` 平移进适配层，逻辑零变化，仅把 logger 换成注入的 log 回调
+- **设置项框架感知**：模型下拉按框架取数据；Codex 专属的审批/沙箱控件只在选中 Codex 时显示
 
 ### Fixed
 
-- **codex `thread/start` reporting `-32600`** (`lib/frameworks/codex.js`): `initialize` now declares the `experimentalApi` capability; otherwise passing extra writable directories via `runtimeWorkspaceRoots` is rejected
-- **codex process is no longer recreated after exiting** (`lib/frameworks/codex.js`): `_drain` now adds "re-spawn if process is gone" (aligned with ClaudeSession). Previously, once codex exited, Codex mode permanently stopped working until JARVIS restarted
-- **Codex repeats the previous round's answer when starting a new topic** (`lib/frameworks/codex.js`): `reset()` now sends `turn/interrupt` first to abort the in-progress turn, and gates late notifications from old turns by `turnId`
-- **codex skipping MCP previously did not work** (`lib/frameworks/codex.js`): codex does not accept `mcp_servers:{}` (an empty table does not override the original config); now it parses server names from `~/.codex/config.toml` and sets `enabled:false` on each
-- **May still be running Codex after switching back to "Default"** (`lib/config.js`): when `agentMode` is not `custom`, force `framework='claude'`
-- **Working directory cannot be restored after switching back to "Default"** (`server.js`): no longer overwrite `config.system.agentDir` with the resolved result; instead resolve it at use time
-- **codex errors were swallowed** (`lib/frameworks/codex.js`): rejected `turn/start` / `error` notification / error item now fail the request immediately instead of waiting until timeout
-- **"Start new topic" reset the wrong session** (`server.js`): `/api/reset` now passes `skipMCP` and codex approval/sandbox so the cache key aligns with the actually running session
-- The settings panel's "Quick select" dropdown was hidden by `display:none`, making the feature unreachable
-- Unknown framework names fall back to Claude Code and log a warning, no longer breaking startup due to bad config
-- `npm test` glob now includes `test/frameworks/`; tests in that directory were previously never executed
+- **codex `thread/start` 报 `-32600`**（`lib/frameworks/codex.js`）：`initialize` 现在声明 `experimentalApi` 能力，否则用 `runtimeWorkspaceRoots` 传额外可写目录会被拒
+- **codex 进程退出后不再重建**（`lib/frameworks/codex.js`）：`_drain` 里补上「进程没了就重新 spawn」（对齐 ClaudeSession）。此前 codex 一旦退出，Codex 模式会永久失效直到重启 JARVIS
+- **codex 开新话题会说出上一轮的答案**（`lib/frameworks/codex.js`）：`reset()` 现在先发 `turn/interrupt` 中断进行中的 turn，并按 `turnId` 门禁过滤迟到的旧轮通知
+- **codex 跳过 MCP 之前不生效**（`lib/frameworks/codex.js`）：codex 不接受 `mcp_servers:{}`（空表不覆盖原配置），改为从 `~/.codex/config.toml` 解析 server 名逐个 `enabled:false`
+- **切回「默认」后可能仍在跑 Codex**（`lib/config.js`）：`agentMode` 非 `custom` 时强制 `framework='claude'`
+- **切回「默认」后工作目录无法恢复**（`server.js`）：不再用解析结果覆盖 `config.system.agentDir`，改为在使用时解析
+- **codex 的错误被吞掉**（`lib/frameworks/codex.js`）：`turn/start` 被拒 / `error` 通知 / error item 现在让请求立即失败，不再干等到超时
+- **「开启新话题」重置错了 session**（`server.js`）：`/api/reset` 补传 `skipMCP` 与 codex 审批/沙箱，cache key 与实际运行的 session 对齐
+- 设置面板的「快捷选择」下拉之前被 `display:none` 藏住，功能不可达
+- 未知框架名回落到 Claude Code 并记 warn，不再让配置写坏导致 app 起不来
+- `npm test` 的 glob 补上 `test/frameworks/`，之前该目录下的测试从未被执行
 
 ## [2.3.6] - 2026-10-18
 
 ### Fixed
 
-- **Restore SiliconFlow TTS** (`server.js`, `web/app.js`): after v2.3.5 masked the API key in `/api/config`, the frontend's direct connection to SiliconFlow returned 401 and fell back to system voice, appearing as abnormal audio. Added a `POST /api/tts` backend proxy so the key stays only on the server; both normal replies and settings preview go through the proxy.
+- **恢复硅基流动 TTS**（`server.js`、`web/app.js`）：v2.3.5 把 `/api/config` 的 API Key 打码后，前端直连硅基流动会 401 并降级到系统语音，表现为声音异常。新增 `POST /api/tts` 后端代理，Key 只保留在服务端；普通回复和设置页试听都改走代理。
 
 ## [2.3.5] - 2026-10-18
 
 ### Fixed
 
-- **Backend listens only on loopback** (`server.js`): `app.listen(port)` previously bound to all interfaces by default, making the API reachable on the same LAN. Now `app.listen(port, '127.0.0.1')`.
-- **`GET /api/config` no longer returns plaintext TTS API key** (`server.js`): returns a mask instead; `POST /api/config` keeps the original key from disk when receiving a mask or empty value.
-- **Tightened `~/.jarvis/tmp` permissions** (`lib/chat.js`): this directory stores a copy of `~/.claude/settings.json` (which may contain tokens); directory changed to 0700 and files to 0600.
+- **后端只监听本机回环地址**（`server.js`）：`app.listen(port)` 此前默认绑定所有网卡，同一局域网内可访问 API。现改为 `app.listen(port, '127.0.0.1')`。
+- **`GET /api/config` 不再返回明文 TTS API Key**（`server.js`）：返回时用掩码替代；`POST /api/config` 收到掩码或空值时保留磁盘上的原 Key。
+- **收紧 `~/.jarvis/tmp` 权限**（`lib/chat.js`）：该目录存放 `~/.claude/settings.json` 副本（可能含 token），目录改为 0700、文件改为 0600。
 
 ## [2.3.4] - 2026-08-21
 
 ### Changed
 
-- **Reduced ball-mode visual effects to lower CPU usage** (`web/app.js`, `web/style.css`):
-  - Desktop mode particle count 1500 → 600 (keeps the spherical feel, cuts computation by 60%)
-  - Ball mode skips the particle loop (CSS spectrum bars suffice, saves 12% Renderer)
-  - Spectrum bar box-shadow 3 layers (3px/6px/12px) → 1 layer (6px), saving GPU recomposition each frame in the transparent always-on-top window
-  - Ball container box-shadow inset 1px + 14px → 8px (removes inner stroke, fewer layers)
-  - Standby animation wave-idle 2.4s → 4.0s, opacity 0.55 → 0.45 (visually softer)
+- **减弱球模式视觉特效，降低 CPU 占用**（`web/app.js`、`web/style.css`）：
+  - 桌面模式粒子数 1500 → 600（保留球面感，减少 60% 计算）
+  - 球模式跳过粒子循环（CSS 频谱柱够用，省 Renderer 12%）
+  - 频谱柱 box-shadow 3 层（3px/6px/12px）→ 1 层（6px），省透明置顶窗口每帧重合成 GPU
+  - 球容器 box-shadow inset 1px + 14px → 8px（去内描边减层）
+  - 待机动效 wave-idle 2.4s → 4.0s，opacity 0.55 → 0.45（视觉更柔）
 
 ## [2.3.3] - 2026-08-21
 
 ### Fixed
 
-- **Reverted v2.2.6 ball-mode visual optimization**: the ball window restored SphereParticles particle animation + standby spectrum bar animation. Reason: user reported Cmd long-press stopped working; reverted these changes to narrow the failure domain (see next item)
+- **回退 v2.2.6 的球模式视觉优化**：球窗口恢复 SphereParticles 粒子动画 + 待机频谱柱动画。原因：用户反馈长按 CMD 失效，回退这些改动以缩小故障域（见下一条）
 
 ### Known Issue
 
-- **No response to Cmd long-press in ball mode**: `web/app.js:883-885` explicitly bails on cmd_longpress in ball mode — this is by design (ball mode only provides visuals/quick entry; voice interaction is only in the main window). Fixing it requires changing the design decision (removing the bail); the user decides whether to adopt
+- **球模式下长按 CMD 无响应**：经查 `web/app.js:883-885` 显式 bail 球模式下的 cmd_longpress——这是设计（球模式只做视觉/快捷入口，语音交互仅主窗口）。修复需改设计决策（移除 bail），由用户决定是否采纳
 
 ## [2.3.2] - 2026-08-20
 
 ### Fixed
 
-- **JARVIS.app deleted immediately by macOS 26 Gatekeeper after install-app.sh installs it** (`scripts/install-app.sh`):
-  - **Symptom**: `npm run install:app` printed "Installed to /Applications/JARVIS.app", but it disappeared from `/Applications` immediately; version number unreadable; not found in Spotlight
-  - **Root cause**: electron-builder does not sign (`identity:null`). After cp to /Applications, Gatekeeper took the opportunity to move it to Trash as unsigned malware (this pitfall was already recorded in memory, but install-app.sh did not integrate signing, so it had to be done manually every time)
-  - **Fix**: cp → ad-hoc sign → xattr -cr → clear dist → register LaunchServices (order matters; must sign before registering); added as steps 5/6 in the script
+- **install-app.sh 安装后 JARVIS.app 被 macOS 26 Gatekeeper 立即删除**（`scripts/install-app.sh`）：
+  - **症状**：`npm run install:app` 输出"已安装到 /Applications/JARVIS.app"，但立刻 `/Applications` 里就没了；版本号读不到；Spotlight 查不到
+  - **根因**：electron-builder 不签名（`identity:null`）。cp 到 /Applications 后 Gatekeeper 趁机当未签名恶意软件移到废纸篓（记忆中已记此坑，但 install-app.sh 没把签名整合进去，每次都得手动）
+  - **修法**：cp → ad-hoc 签名 → xattr -cr → 清 dist → 注册 LaunchServices（顺序很关键,必须先签名再注册）；脚本里加进 5/6 步骤
 
 ### Fixed
 
-- **Manual chat input unresponsive, claude returns `subtype=success is_error=true`** (`lib/chat.js`):
-  - **Symptom**: typing text manually in the conversation history box → backend reports `claude returned error: subtype=success is_error=true` → ball returns to standby with no reply
-  - **Root cause**: user's `~/.claude/settings.json` enabled plugins such as `superpowers@claude-plugins-official`. When JARVIS started the claude child process with `--continue`, the child inherited the same user-level settings, triggering the SessionStart hook to inject superpowers' entire documentation (about 8-15K tokens) as `additionalContext` into the system prompt. Combined with history accumulated by `--continue`, it approached the MiniMax-M3[1M] context limit or API rejection → model returned success+is_error
-  - **Fix**: on spawn, construct "sandboxed user settings" — read user's `~/.claude/settings.json`, remove only the three fields `enabledPlugins/extraKnownMarketplaces/plugins` (keep env/permissions/model), write to `~/.jarvis/tmp/jarvis-claude-settings.json`, and inject via `--settings`. Tokens are not hardcoded; they pass through spawn env
-  - **Verification**: chat returns to normal after restart; claude CLI not triggered by JARVIS (e.g. run separately in a terminal) is unaffected, because `--settings` only applies to child processes spawned by JARVIS
+- **手动输入对话无响应，claude 返回 `subtype=success is_error=true`**（`lib/chat.js`）：
+  - **症状**：在对话记录框手动输入文本 → 后端报 `claude 返回错误: subtype=success is_error=true` → 球切回 standby，无任何回复
+  - **根因**：用户 `~/.claude/settings.json` 启用了 `superpowers@claude-plugins-official` 等插件。JARVIS 用 `--continue` 启动 claude 子进程时，子进程继承同一份 user-level settings，触发 SessionStart hook 把 superpowers 整个说明文档（约 8-15K tokens）作为 `additionalContext` 灌进 system prompt。加上 `--continue` 累加的历史，逼近 MiniMax-M3[1M] 上下文上限或 API 端拒绝 → 模型返回 success+is_error
+  - **修法**：spawn 时构造一份"沙箱 user settings"——读用户 `~/.claude/settings.json`，仅删除 `enabledPlugins/extraKnownMarketplaces/plugins` 三个字段（env/permissions/model 保留），写到 `~/.jarvis/tmp/jarvis-claude-settings.json` 通过 `--settings` 注入。token 不走硬编码，由 spawn env 透传
+  - **验证**：重启后 chat 恢复正常；非 JARVIS 触发的 claude CLI（如终端单独跑）行为不变，因为 `--settings` 只对 JARVIS spawn 的子进程生效
 
 ## [2.3.1] - 2026-08-20
 
 ### Fixed
 
-- **jarvis-asr's `emit()` synchronous stdout writes can block, preventing the CGEvent tap runloop from starting → Cmd long-press receives no events** (`electron/asr-helper/jarvis-asr.swift`):
-  - **Symptom**: after repackaging, Cmd long-press completely stopped working (tap log shows `CGEvent.tap created OK` / `enabled` normal, but no keys are received, no `CMD DOWN` / `ESC pressed`)
-  - **Root cause**: `emit()` used synchronous `FileHandle.standardOutput.write()`. When the stdout pipe fills up (continuous ASR recognition + main process not reading in time, etc.), the write blocks. In the tap's async block, `emit(...)` ran before `CFRunLoopRun()`; when the pipe was full the runloop never started → tap enabled but nobody served events
-  - **Fix**: `emit()` changed to asynchronous writes to a dedicated serial queue `_outputQueue` (callers never block, order preserved). Side investigation found: running jarvis-asr standalone (parent = authorized terminal) tap works normally; running inside the app (parent = JARVIS.app) tap receives no events → **both JARVIS.app and jarvis-asr need Accessibility authorization** (responsible process chain); after install add both in System Settings → Accessibility
-  - **Verification**: with blocked stdout, `CFRunLoopRun` starts (before the fix it hung at emit); standalone with a FIFO keeping stdin alive received synthetic ESC events
+- **jarvis-asr 的 `emit()` 同步写 stdout 可能阻塞，导致 CGEvent tap 的 runloop 起不来 → 长按 Cmd 收不到事件**（`electron/asr-helper/jarvis-asr.swift`）：
+  - **症状**：重新打包后长按 Cmd 完全失效（tap 日志 `CGEvent.tap created OK` / `enabled` 正常，但任何按键都收不到，没有 `CMD DOWN` / `ESC pressed`）
+  - **根因**：`emit()` 用 `FileHandle.standardOutput.write()` 同步写。stdout 管道满时（ASR 持续识别 + 主进程读取不及时等）写会阻塞。tap 设置的 async 块里 `emit(...)` 在 `CFRunLoopRun()` 之前，管道满时 runloop 永远起不来 → tap enable 了但没人服务事件
+  - **修法**：`emit()` 改为往独立串行队列 `_outputQueue` 异步写（调用方永不阻塞，顺序不乱）。同时应用侧排查发现：standalone 跑 jarvis-asr（父进程=已授权终端）tap 正常，应用内跑（父进程=JARVIS.app）tap 收不到事件 → **JARVIS.app 与 jarvis-asr 都需要辅助功能授权**（责任进程链），装完需在系统设置里把两者都加入辅助功能
+  - **验证**：阻塞 stdout 场景下 `CFRunLoopRun` 能启动（修复前卡在 emit）；standalone 用 FIFO 保活 stdin 能收到合成 ESC 事件
 
 ### Changed
 
-- **MCP setting, skip MCP toggle** (same as [2.3.0]): the claude process adds `--bare` to skip MCP server loading (including skipping CLAUDE.md/hooks side effects)
+- **MCP 设置项、跳过 MCP 开关**（同 [2.3.0]）：claude 进程加 `--bare` 跳过 MCP 服务器加载（含跳过 CLAUDE.md/hooks 副作用）
 
 ## [2.3.0] - 2026-08-20
 
 ### Added
 
-- **New "Skip MCP" toggle in settings page** (System tab, below LLM):
-  - When enabled, the claude process adds `--bare` and does not load MCP servers at startup (measured 40 tools → 0), saving startup time
-  - Note: `--bare` also skips CLAUDE.md auto-loading, hooks, plugin sync, etc. (a side effect of bare mode, not just MCP); to skip only MCP while keeping agent instructions, `--strict-mcp-config` could be used instead (not done this time; implemented `--bare` per the requirement)
-  - Effect: after saving settings, the session cache key in `chat.js` includes a skipMCP dimension, so switching rebuilds the claude session
+- **设置页新增"跳过 MCP"开关**（系统 tab，大语言模型下方）：
+  - 开启后 claude 进程加 `--bare`，启动时不加载 MCP 服务器（实测 40 个工具 → 0），省启动时间
+  - 注意：`--bare` 同时会跳过 CLAUDE.md 自动加载、hooks、plugin sync 等（这是 bare 模式的副作用，不只是 MCP）；若只想跳过 MCP 而保留 agent 指令，可改用 `--strict-mcp-config`（本次未做，按需求先实现 `--bare`）
+  - 生效：保存设置后，`chat.js` 的 session 缓存 key 加入 skipMCP 维度，切换即重建 claude 会话
 
 ### Fixed
 
-- **Accessibility authorization for jarvis-asr reset after re-signing, causing Cmd long-press to completely fail**:
-  - **Symptom**: after repackaging and installing, Cmd long-press does nothing, wake word invalid, no answers; ball stuck on standby
-  - **Root cause**: `codesign --force --deep` re-signing changes jarvis-asr's code hash, making macOS treat it as a new binary, so Accessibility authorization is reset. `CGEvent.tapCreate` (`.cgSessionEventTap`) **can succeed even without Accessibility authorization**, but receives no events from other processes — so the log shows `tap created OK` but no keys are captured
-  - **Investigation path**: compared PTT debug logs (`/tmp/jarvis-ptt-debug.log`) — the old build logged `flagsChanged/CMD DOWN`, while the re-signed build's tap was silent throughout; running jarvis-asr standalone also captured nothing, ruling out app integration
-  - **Fix**: System Settings → Privacy & Security → Accessibility → add jarvis-asr (`/Applications/JARVIS.app/Contents/Resources/JarvisASR.app/Contents/MacOS/jarvis-asr`). Every ad-hoc re-sign resets this and it must be added again (see memory `jarvis_macos26_unsigned_killing.md`)
+- **重签名后 jarvis-asr 辅助功能授权被重置，导致长按 CMD 完全失效**：
+  - **症状**：重新打包安装后，长按 CMD 无反应、唤醒词无效、不回答；球卡在待机
+  - **根因**：`codesign --force --deep` 重签名让 jarvis-asr 的 code hash 变化，macOS 把它当新二进制，辅助功能授权被重置。`CGEvent.tapCreate`（`.cgSessionEventTap`）在**没有辅助功能授权时也能创建成功**，但收不到其他进程的事件——所以日志里 `tap created OK` 但捕获不到任何按键
+  - **排查路径**：PTT 调试日志（`/tmp/jarvis-ptt-debug.log`）对比——旧构建能记 `flagsChanged/CMD DOWN`，重签名后构建的 tap 全程静默；独立运行 jarvis-asr 同样捕获不到，排除应用集成问题
+  - **修法**：系统设置 → 隐私与安全 → 辅助功能 → 添加 jarvis-asr（`/Applications/JARVIS.app/Contents/Resources/JarvisASR.app/Contents/MacOS/jarvis-asr`）。每次 ad-hoc 重签名都会重置，需重新添加（见记忆 `jarvis_macos26_unsigned_killing.md`）
 
 ## [2.2.6] - 2026-08-20
 
 ### Fixed
 
-- **Floating ball idle spinning wastes ~44% CPU (GPU ~31% + Renderer ~13%)**:
-  - **Symptom**: while the JARVIS floating ball (ball mode) sits idle on screen, Activity Monitor shows `JARVIS Helper (GPU)` sustained at ~31% and `JARVIS Helper (Renderer)` at ~13%; accumulated CPU time grows steadily and never falls back
-  - **Root cause**: two rendering engines burning simultaneously, both unthrottled:
-    1. **Hidden canvas particle loop**: `SphereParticles` (1500 particles) rAF loop runs full 3D rotation math + 1500-element `sort()` + 1500 `arc/fill` calls every frame, but in ball mode `#sphereCanvas` is `display:none` (`style.css:1238`), so drawing is invisible and pure waste (Renderer spinning)
-    2. **Transparent window + continuous CSS glow animation**: `.ball-wave` spectrum bars animate `wave-idle 2.4s infinite` even in standby, with 3-layer box-shadow neon glow on each bar; the ball window is `transparent + alwaysOnTop + frame:false` (`electron/main.js:277`), and a transparent always-on-top window cannot be occlusion-culled, so every animation interpolates each vsync, forcing per-frame recomposition + glow re-rasterization (GPU spinning)
-  - **Fix**:
-    - `web/app.js:158`: ball mode (`?mode=ball`) does not start `SphereParticles`, `window.sphere = null`, and `setSphereState` gets null protection; desktop mode behavior unchanged
-    - `web/style.css:1388`: standby spectrum bars get `animation-play-state: paused` (slowing the animation does not help — CSS animation still recomputes every vsync; only pausing stops per-frame recomposition; when switching to listening/thinking/speaking the `animation` shorthand resets to running and animation resumes automatically)
-  - **Verification**: during standby, the accumulated CPU time growth rate of both GPU / Renderer helpers drops to zero
+- **浮球待机持续空转烧 ~44% CPU（GPU ~31% + Renderer ~13%）**：
+  - **症状**：JARVIS 浮球（ball 模式）挂屏不动时，Activity Monitor 里 `JARVIS Helper (GPU)` 持续 ~31%、`JARVIS Helper (Renderer)` 持续 ~13%，累计 CPU 时间随时间稳定增长，不随时间回落
+  - **根因**：两个渲染引擎同时在烧，且都无任何节流——
+    1. **隐藏 canvas 粒子循环**：`SphereParticles`（1500 粒子）rAF 循环每帧跑完整 3D 旋转计算 + 1500 元素 `sort()` + 1500 次 `arc/fill`，但球模式下 `#sphereCanvas` 是 `display:none`（`style.css:1238`），画了也看不见，纯浪费（Renderer 空转）
+    2. **透明窗口 + 持续 CSS 光晕动画**：`.ball-wave` 频谱柱即使 standby 也在 `wave-idle 2.4s infinite`，每根柱带 3 层 box-shadow 霓虹光晕；球窗口是 `transparent + alwaysOnTop + frame:false`（`electron/main.js:277`），透明置顶窗口无法被遮挡剔除，动画每个 vsync 都在插值重算，强制每帧重合成 + 光晕重栅格化（GPU 空转）
+  - **修法**：
+    - `web/app.js:158`：球模式（`?mode=ball`）不启动 `SphereParticles`，`window.sphere = null`，`setSphereState` 加空值保护；桌面模式行为不变
+    - `web/style.css:1388`：standby 频谱柱加 `animation-play-state: paused`（放慢动画没用——CSS 动画每个 vsync 仍在重算，必须暂停才能停掉每帧重合成；切到 listening/thinking/speaking 时 `animation` 简写重置为 running，动画自动恢复）
+  - **验证**：待机时 GPU / Renderer 两个 helper 的累计 CPU 时间增速归零
 
 ## [2.2.5] - 2026-07-12
 
 ### Fixed
 
-- **Ball switches itself back to standby mid-long-task, and results only appear minutes later**:
-  - **Symptom**: sending a 1-3 minute long task (calling lark tools, generating images with python, querying Xiaohongshu, etc.), the ball goes from orange (thinking) to cyan (standby) **automatically** after 60 seconds, but the background agent is still working; results appear minutes later, and the user has no idea the task is still running
-  - **Root cause**: the "continuous conversation window" timer (default 60s) started by `markUserActivity()` fires and snaps to standby when time is up regardless of whether chat.ask is still running. This was designed for short Q&A multi-turn conversations and did not consider long tasks
-  - **Fix** (`web/app.js:747-769`): `markUserActivity` checks `window._jarvisCurrentState` and **does not start the timer** when the ball is `thinking` or `speaking`. When the task finishes → ball turns cyan (`resetAfterTts` path) → then a new window starts for follow-up questions. This matches the original comment's intent of "if still within the window when TTS finishes → return to listening"
+- **长任务跑到一半球自己变 standby，等几分钟结果才出来**：
+  - **症状**：发个 1-3 分钟的长任务（调 lark 工具、python 生成图片、查小红书等），球会从橙(thinking) 60 秒后**自动**变青(standby)，但后台 agent 还在干；几分钟后结果才出来，用户根本不知道任务还在跑
+  - **根因**：`markUserActivity()` 启动的"连续对话窗口"定时器（默认 60s）不管 chat.ask 是否还在跑，到点就 fire 拍成 standby。这是给"短 Q&A 多轮对话"设计的功能，没考虑长任务场景
+  - **修法**（`web/app.js:747-769`）：`markUserActivity` 里检查 `window._jarvisCurrentState`，球在 `thinking` 或 `speaking` 时**不启动定时器**。等任务完事 → 球变青（`resetAfterTts` 路径）→ 那时再启动新一轮窗口给追问用。这符合原始注释里"TTS 播完时若仍在窗口内 → 回到 listening"的意图
 
 ### Changed
 
-- **Chat input box supports multiple lines** (`web/index.html` + `web/style.css` + `web/app.js`):
-  - `<input type="text">` changed to `<textarea rows="1">`, hardcoded single-line height → CSS auto-expanding height
-  - `autoResizeChatInput()` (`web/app.js:2491-2495`): `height: auto` shrinks to minimum then reads `scrollHeight`, capped at `max-height: 140px` (about 5 lines, scrollbar beyond that)
-  - Trigger timing: `input` event + after `submitChatInput` (clearing also resets to one line)
-  - Enter behavior adjusted: Enter alone = send; **Shift+Enter = newline** (what textarea users expect)
+- **聊天输入框支持多行**（`web/index.html` + `web/style.css` + `web/app.js`）：
+  - `<input type="text">` 改成 `<textarea rows="1">`，硬编码单行高 → 改成 CSS 高度自动撑
+  - `autoResizeChatInput()`（`web/app.js:2491-2495`）：`height: auto` 缩到最小后取 `scrollHeight`，封顶 `max-height: 140px`（约 5 行，再多就出滚动条）
+  - 触发时机：`input` 事件 + `submitChatInput` 后（清空内容也重置回单行）
+  - Enter 行为调整：Enter 单独 = 发送；**Shift+Enter = 换行**（textarea 用户的预期）
 
 ### Technical
 
 - `web/app.js`:
-  - `setStateSafe` syncs `window._jarvisCurrentState` for the timer to check
-  - `markUserActivity` adds a thinking/speaking short-circuit
-  - `chatInput` changes to textarea, adds `autoResizeChatInput()`, keydown handles Shift+Enter
-  - `submitChatInput` calls `requestAnimationFrame(autoResizeChatInput)` after clearing to reset height
-- `web/index.html`: `<input type="text">` → `<textarea rows="1">`, placeholder adds "Shift+Enter for newline"
-- `web/style.css`: `.chat-panel-input` adds `line-height: 1.5`, `resize: none`, `overflow-y: auto`, `height/min-height: 33px`, `max-height: 140px`
+  - `setStateSafe` 同步 `window._jarvisCurrentState` 供定时器判断
+  - `markUserActivity` 增加 thinking/speaking 短路
+  - `chatInput` 改 textarea,加 `autoResizeChatInput()`,keydown 处理 Shift+Enter
+  - `submitChatInput` 清空值后 `requestAnimationFrame(autoResizeChatInput)` 重置高度
+- `web/index.html`: `<input type="text">` → `<textarea rows="1">`,placeholder 加"Shift+Enter 换行"
+- `web/style.css`: `.chat-panel-input` 加 `line-height: 1.5`,`resize: none`,`overflow-y: auto`,`height/min-height: 33px`,`max-height: 140px`
 
 ## [2.2.4] - 2026-07-11
 
 ### Fixed
 
-- **SSE disconnect not recovered after sleep/wake, making Cmd long-press "ineffective" + chat panel stuck on "Loading"** (the v2.1.0 sleep/wake fix was incomplete):
-  - **Symptom**: after wake the helper still receives Cmd events normally (`/tmp/jarvis-ptt-debug.log` keeps showing `CMD LONGPRESS FIRED`), but the frontend has no ptt log at all; `/health` also returns 200
-  - **Cause**: `connectStateStream()` created a new EventSource without closing the old one. During sleep the TCP socket died but the browser did not know; the old EventSource hung half-dead, and events on the new connection were sometimes not pushed
-  - **Fix**: track the current EventSource reference with `_stateES`; `connectStateStream()` calls `es.close()` on the old one before creating a new one, ensuring a fresh connection after wake
-  - The previous `client:resume` handler now forces SSE rebuild — a real "reconnect" instead of "adding another connection"
+- **睡眠唤醒后 SSE 断连不恢复，导致 Cmd 长按"无效" + 聊天面板卡"加载中"**（v2.1.0 sleep/wake 修复不彻底）：
+  - **症状**：wake 之后 helper 还在正常收 Cmd 事件（`/tmp/jarvis-ptt-debug.log` 持续有 `CMD LONGPRESS FIRED`），但前端一条 ptt log 都没有；`/health` 也是 200
+  - **原因**：`connectStateStream()` 创建新 EventSource 但没关旧的。sleep 期间 TCP socket 死了但浏览器不知道，旧 EventSource 半死不活地挂着，新的连接事件有时不推送
+  - **修法**：用 `_stateES` 跟踪当前 EventSource 引用，`connectStateStream()` 先 `es.close()` 旧的再创建新的，确保 wake 后一定走新鲜连接
+  - 之前的 `client:resume` handler 现在会强制重建 SSE，是真的"reconnect"而不是"再加一个连接"
 
 ## [2.2.3] - 2026-07-11
 
 ### Fixed
 
-- **Settings page version number shows unknown** (a reading issue introduced in v2.2.0):
-  - Previously `server.js` read `__dirname/../package.json`, pointing to the project root in dev and `.app/Contents/package.json` (nonexistent) in prod. After switching to spawning a child process, server.js is under `Resources/`, even less able to find `package.json` inside asar (a standalone Node process has no asar hook)
-  - Tried adding package.json to `extraResources`, but electron-builder's asar check errored: the same file in both `files` and `extraResources` conflicts
-  - **Fix**: pass the version via environment variable. `main.js` reads `package.json` at the project root before spawning server.js and injects the `JARVIS_VERSION` env var; `server.js` reads `process.env.JARVIS_VERSION` as fallback (both dev and prod use the env var). The version number now correctly displays `v2.2.3`
+- **设置页版本号显示 unknown**（v2.2.0 引入的读取问题）：
+  - 之前 `server.js` 读 `__dirname/../package.json` 在 dev 环境指向项目根，prod 环境指向 `.app/Contents/package.json`（不存在）。改成 spawn 子进程后，server.js 在 `Resources/` 下，更找不到 asar 里的 `package.json`（独立 Node 进程没有 asar hook）
+  - 试过把 package.json 加 `extraResources`，但 electron-builder 的 asar check 报错：同一文件在 `files` 和 `extraResources` 里冲突
+  - **改法**：用环境变量传递版本号。`main.js` 在 spawn server.js 前读项目根的 `package.json`，注入 `JARVIS_VERSION` 环境变量；`server.js` 改成读 `process.env.JARVIS_VERSION` 作为 fallback（dev 环境直接走环境变量，prod 也走环境变量）。版本号现在能正确显示 `v2.2.3`
 
 ## [2.2.2] - 2026-07-11
 
 ### Fixed
 
-- **Floating window does not show after JARVIS opens + main page entirely black** (chained issue after v2.2.0 spawning a child process):
-  - `server.js`'s `express.static(path.join(__dirname, 'web'))` points to `project/web/` in dev, but in prod `__dirname` becomes `Resources/` while `web/` is still inside asar; express.static cannot find the directory, so all GET /, /app.js, /style.css return 404
-  - Both BrowserWindows were created (render processes were running), but the page could not load JS/CSS → all black, and the floating window did not show either (the window existed but nothing rendered inside)
-  - **Fix**: `package.json` adds `web/` to `extraResources` as well; like `server.js`/`lib/`/`node_modules`, it now sits as real files in `Resources/web/` and server.js can serve it directly with express.static
-  - Verified `curl http://localhost:7777/` now returns HTTP 200 + real HTML (previously HTTP 404 "Cannot GET /")
+- **JARVIS 打开后悬浮窗不显示 + 主页面全黑**（v2.2.0 spawn 子进程后的连锁问题）：
+  - `server.js` 的 `express.static(path.join(__dirname, 'web'))` 在 dev 环境指向 `project/web/`，但 prod 环境 `__dirname` 变成 `Resources/`，而 `web/` 还在 asar 里，express.static 找不到目录，所有 GET /、/app.js、/style.css 都返回 404
+  - 两个 BrowserWindow 都创建了（render 进程都跑起来了），但页面拉不到 JS/CSS → 全黑、悬浮窗也显示不出来（其实窗口存在，但里面没渲染）
+  - **修法**：`package.json` 把 `web/` 也加到 `extraResources`，跟 `server.js`/`lib/`/`node_modules` 一样作为真实文件放在 `Resources/web/`，server.js 直接 express.static 就能 serve
+  - 实测 `curl http://localhost:7777/` 现在返回 HTTP 200 + 真实 HTML（之前是 HTTP 404 "Cannot GET /"）
 
 ## [2.2.1] - 2026-07-11
 
 ### Fixed
 
-- **JARVIS won't open + extra _JarvisASR in Spotlight** (build issue introduced in v2.2.0):
-  - **server.js / lib / node_modules moved from asar to `extraResources`**: previously server.js was inside asar and `child_process.spawn` could not read asar virtual files, so the spawned process exited immediately with `Cannot find module 'express'`. With extraResources, server.js is actually on disk, spawn works, and node_modules can be required normally
-  - **.app size change**: 242MB → 460MB (node_modules copied once to Resources). Acceptable in exchange for a backend that actually runs
-  - **package.json ENOENT warning** (harmless): `server.js:21` reading `../package.json` cannot find it under the extraResources path and falls back to 'unknown' version. The settings header shows `vunknown` instead of `v2.2.1`, no functional impact
-  - **Cleaned up leftover _JarvisASR.app in the old dev directory**: two `_JarvisASR.app` left by the old JARVIS project build were indexed by Spotlight, creating extra icons in Launchpad/Spotlight. Cleaned with `rm -rf`
+- **JARVIS 打不开 + Spotlight 多余 _JarvisASR**（v2.2.0 引入的构建问题）：
+  - **server.js / lib / node_modules 从 asar 移到 `extraResources`**：之前 server.js 在 asar 里，`child_process.spawn` 读不到 asar 虚拟文件，spawn 进程一启动就报 `Cannot find module 'express'` 退出。改成 extraResources 后 server.js 真的在磁盘上，spawn 能执行，node_modules 也能正常 require
+  - **.app 大小变化**：242MB → 460MB（node_modules 被拷了一份到 Resources）。可接受，换来后端真能跑起来
+  - **package.json ENOENT warning**（无害）：`server.js:21` 读 `../package.json` 在 extraResources 路径下找不到，fallback 到 'unknown' 版本。设置 header 会显示 `vunknown` 而不是 `v2.2.1`，不影响功能
+  - **清理旧开发目录下的 _JarvisASR.app 残留**：之前旧 JARVIS 项目构建留下的两个 `_JarvisASR.app` 被 Spotlight 索引，造成 Launchpad/Spotlight 多出图标。已 `rm -rf` 清理
 
 ### Technical
 
-- `package.json` build config:
-  - `files` removes `server.js` and `lib/**/*` (they are now in extraResources)
-  - `extraResources` adds `server.js`, `lib/`, `node_modules/`
-  - `package.json` remains in `files` (required by electron-builder asar check)
-- Installer size: 460MB
+- `package.json` build 配置：
+  - `files` 移除 `server.js` 和 `lib/**/*`（它们现在在 extraResources 里）
+  - `extraResources` 新增 `server.js`、`lib/`、`node_modules/` 三项
+  - `package.json` 仍在 `files` 里（electron-builder asar check 要求）
+- 安装包大小：460MB
 
 ## [2.2.0] - 2026-07-11
 
 ### Added
 
-- **Standalone backend process + auto-restart**: previously server.js was `require()`d directly into the Electron main process, so any server.js crash (uncaughtException, JSON.parse failure, socket error) took down all of JARVIS, making the UI look frozen while the backend was actually dead. Now:
-  - **`electron/main.js`** spawns server.js as a separate child process (using `process.execPath` + `ELECTRON_RUN_AS_NODE=1`, works from asar in both dev/prod)
-  - **Listens to `exit` events**: non-zero exit auto-restarts with linear backoff (1s → 2s → ... → 10s cap), giving up after 10 total attempts
-  - **Broadcasts `backend:restarting`** to all renderers before restarting, and the frontend actively reconnects SSE
-  - **`app.on('before-quit')`** adds `stopBackendServer()` so no orphan process is left on exit
-- **Frontend health check + offline banner** (`web/app.js`): pings `/health` every 5s; 3 consecutive failures → red banner at top `⚠ Backend disconnected, reconnecting automatically...`; when the backend recovers the red banner disappears and a log records the recovery event
-- **`server.js` error safety nets**:
-  - `unhandledRejection`: log + keep running (async errors are usually recoverable)
-  - `uncaughtException`: log + `process.exit(1)` after 200ms (sync errors mean corrupted state; must exit for main.js to restart)
+- **后端进程独立 + 自动重启**：之前 server.js 直接 `require()` 进 Electron 主进程，server.js 任何崩溃（uncaughtException、JSON.parse 失败、socket 异常）都会把整个 JARVIS 一起带走，UI 看着像卡死但其实是后端死了。现在：
+  - **`electron/main.js`** 改成 spawn server.js 为独立子进程（用 `process.execPath` + `ELECTRON_RUN_AS_NODE=1`，dev/prod 都能从 asar 里跑）
+  - **监听 `exit` 事件**：非 0 退出自动重启，线性退避（1s → 2s → ... → 10s 封顶），累计 10 次放弃
+  - **重启前广播 `backend:restarting`** 给所有 renderer，前端主动重连 SSE
+  - **`app.on('before-quit')`** 加 `stopBackendServer()`，退出时不会留孤儿进程
+- **前端健康检查 + 离线提示**（`web/app.js`）：每 5s ping `/health`，3 次连续失败 → 顶部红条 `⚠ 后端连接断开,正在自动恢复...`；后端恢复后红条消失并 log 记录恢复事件
+- **`server.js` 错误兜底**：
+  - `unhandledRejection`：log + 继续跑（异步错误通常能恢复）
+  - `uncaughtException`：log + 200ms 后 `process.exit(1)`（同步错误状态已损坏，必须退出让 main.js 重启）
 
 ### Fixed
 
-- **server.js crash causing JARVIS to fail entirely**: previously there were no uncaughtException / unhandledRejection handlers, so any async throw silently exited the process, the UI stayed on "Loading" or fetch reported "Failed to fetch", and users thought ASR or the network was broken. Now server.js is a separate process that is automatically restarted when it dies, the UI is unaffected, and even if it cannot restart there is a red banner
+- **server.js 崩溃导致 JARVIS 整体失灵**：之前完全没装 uncaughtException / unhandledRejection handler，任何 async 抛错都静默退出进程，UI 一直显示"加载中"或 fetch 报 "Failed to fetch"，用户以为 ASR 或网络坏了。现在 server.js 是独立进程，死了会自动拉起来，UI 不受影响；即使拉不起来也有红条提示
 
 ### Technical
 
-- `server.js`: adds `process.on('unhandledRejection')` and `process.on('uncaughtException')` safety nets
-- `electron/main.js`: refactors `startBackendServer()` to use `child_process.spawn` instead of `require`; adds `serverProcess` / `serverRestartCount` / `isShuttingDown` state, `stopBackendServer()`, and `backend:restarting` IPC broadcast
-- `web/app.js`: adds `startBackendHealthCheck()` / `showBackendOfflineBanner()` / `hideBackendOfflineBanner()`, and a `backend:restarting` event handler
+- `server.js`: 加 `process.on('unhandledRejection')` 和 `process.on('uncaughtException')` 兜底
+- `electron/main.js`: 重构 `startBackendServer()` 用 `child_process.spawn` 替代 `require`；新增 `serverProcess` / `serverRestartCount` / `isShuttingDown` 状态机、`stopBackendServer()`、`backend:restarting` IPC 广播
+- `web/app.js`: 新增 `startBackendHealthCheck()` / `showBackendOfflineBanner()` / `hideBackendOfflineBanner()`、`backend:restarting` 事件处理器
 - `package.json`: version `2.1.0` → `2.2.0`
 
 ## [2.1.0] - 2026-07-10
 
 ### Added
 
-- **Automatic recovery after sleep/wake**: turning the display off / moving and turning it back on no longer breaks JARVIS. Three layers working together:
-  - **Helper layer** (`electron/asr-helper/jarvis-asr.swift`): listens to `NSWorkspace.willSleep` / `didWake`; on wake it actively re-enables the CGEvent tap and clears the SFSpeech recognizer cache (`recognizer = nil`), so the next oneSession rebuilds and bypasses the SFSpeech daemon's dirty state
-  - **Main process layer** (`electron/main.js`): `powerMonitor.on('resume')` broadcasts `client:resume` to all renderers
-  - **Frontend layer** (`web/app.js`): on `client:resume` it reconnects SSE + actively retries the open chat panel
+- **睡眠唤醒自动恢复**：关显示器 / 移动后开显示器，JARVIS 不会再失灵。三层联动：
+  - **Helper 层**（`electron/asr-helper/jarvis-asr.swift`）：监听 `NSWorkspace.willSleep` / `didWake`，唤醒时主动 re-enable CGEvent tap 并清掉 SFSpeech recognizer 缓存（`recognizer = nil`），下次 oneSession 重建绕开 SFSpeech daemon 的脏状态
+  - **主进程层**（`electron/main.js`）：`powerMonitor.on('resume')` 给所有 renderer 广播 `client:resume` 事件
+  - **前端层**（`web/app.js`）：收到 `client:resume` 后重连 SSE + 主动重试打开的聊天面板
 
 ### Fixed
 
-- **Chat panel stuck forever on "Loading"** (`web/app.js`): previously `fetch('/api/conversations')` had no timeout, so after sleep/wake a hung socket spun forever. Now:
-  - Added `fetchWithTimeout(url, opts, 8000)` helper
-  - Reports "Request timeout" after 8s
-  - On failure shows a placeholder **with a "Retry" button** (no more infinite loading)
-  - Recovers even when the socket is half-dead
+- **聊天面板"加载中"无限卡死**（`web/app.js`）：之前 `fetch('/api/conversations')` 没设超时，睡眠唤醒后 socket 挂起就一直转圈。现在：
+  - 加 `fetchWithTimeout(url, opts, 8000)` 工具方法
+  - 8s 超时后报"请求超时"
+  - 失败时显示**带"重试"按钮**的占位（不再无限 loading）
+  - 即使 socket 半死也能恢复
 
 ### Technical
 
-- `electron/asr-helper/jarvis-asr.swift`: adds `PTTMonitor.reEnableAfterWake()`, `ASR.resetForWake()`, `Notification.Name.jarvisASRWake`, `NSWorkspace` listeners
-- `electron/main.js`: adds `powerMonitor` import and `resume` / `suspend` listeners
-- `web/app.js`: adds `fetchWithTimeout`, timeout + retry button for `loadAndShowConversations`, and a `client:resume` handler
+- `electron/asr-helper/jarvis-asr.swift`: 加 `PTTMonitor.reEnableAfterWake()`、`ASR.resetForWake()`、`Notification.Name.jarvisASRWake`、`NSWorkspace` 监听
+- `electron/main.js`: 加 `powerMonitor` import 和 `resume` / `suspend` 监听
+- `web/app.js`: 加 `fetchWithTimeout`、`loadAndShowConversations` 超时 + 重试按钮、`client:resume` 处理器
 - `package.json`: version `2.0.0` → `2.1.0`
 
 ## [2.0.0] - 2026-07-05
 
 ### Added
 
-- **Chat panel "+" button**: a plus button is added to the left of the input box; clicking it starts a new topic (kills the old Claude process + starts a new session with a new UUID), and a hint bubble appears at the bottom of the list, matching the position of normal chat bubbles
-- **Streaming TTS (speak while thinking)**: Claude feeds text to TTS as it is generated, so JARVIS no longer waits for the whole answer before speaking. Perceived latency drops from 6-7s to 1-2s
-  - `lib/chat.js` adds an `onDelta` callback, exposing stream-json increments via accText diffs
-  - `server.js` adds a `POST /api/chat/stream` SSE endpoint, emitting `event: delta` / `event: done`
-  - Client `sendChatStream` reads SSE, splits sentences at `。！？!?\n`, and feeds TTS immediately
-  - Web Speech path queues utterances naturally; SiliconFlow uses a serial queue to avoid concurrency
-  - Added `speakStreamingChunk` (does not cancel the previous utterance)
-  - Streaming TTS toggle `system.chatStreaming` (default ON); when off it takes the old path with zero behavior change
-- **LLM switching**: switch models via the Settings → System tab dropdown; takes effect immediately on save with no JARVIS restart
-  - Model list read dynamically from `ANTHROPIC_DEFAULT_*_MODEL` in `~/.claude/settings.json`
-  - Added `GET /api/models` endpoint
-  - `lib/chat.js` passes both a `--model` flag and an `ANTHROPIC_MODEL` env override on spawn for double assurance
-  - On model change it automatically calls `chat.resetAllSessions()` to clear all cached sessions
-- **Automatic TTS fallback**: when SiliconFlow fails (401/network error, etc.) it automatically falls back to the Web Speech API instead of aborting with an alert
-- **Version number display**: the right side of the settings header shows `v2.0`, read from `package.json`
+- **聊天面板 "+" 按钮**：输入框左侧新增加号按钮，点一下开启新话题（杀掉旧 Claude 进程 + 用新 UUID 开新 session），提示气泡在列表底部出现，跟普通聊天气泡位置一致
+- **流式 TTS（边想边说）**：Claude 一边生成文本一边喂给 TTS，JARVIS 不再等整段回答出来才开口。感知延迟从 6-7s 降到 1-2s
+  - `lib/chat.js` 新增 `onDelta` 回调，stream-json 增量通过 accText 差值暴露
+  - `server.js` 新增 `POST /api/chat/stream` SSE 端点，发 `event: delta` / `event: done`
+  - 客户端 `sendChatStream` 读 SSE，按 `。！？!?\n` 切句，立刻喂 TTS
+  - Web Speech 路径用 utterance 自然排队；SiliconFlow 走串行队列避免并发
+  - 新增 `speakStreamingChunk`（不 cancel 前一 utterance）
+  - 流式 TTS 开关 `system.chatStreaming`（默认 ON），关闭后走老路径，零行为变化
+- **大语言模型切换**：设置 → 系统 tab 下拉切换模型，保存后立即生效，不用重启 JARVIS
+  - 模型列表从 `~/.claude/settings.json` 的 `ANTHROPIC_DEFAULT_*_MODEL` 字段动态读
+  - 新增 `GET /api/models` 端点
+  - `lib/chat.js` spawn 时双保险：同时传 `--model` flag 和覆盖 `ANTHROPIC_MODEL` 环境变量
+  - 模型变化时自动调 `chat.resetAllSessions()` 清掉所有缓存 session
+- **TTS 自动降级**：SiliconFlow 失败（401/网络错等）自动降级到 Web Speech API，不再 alert 中断
+- **版本号显示**：设置 header 右侧显示 `v2.0`，从 `package.json` 读
 
 ### Changed
 
-- **State machine fix**: in streaming mode, when the first delta arrives it immediately calls `state.set('speaking')` to trigger the UI animation switch; at stream end it sends another speaking event with the full text (for the ball-mode screenshot preview; the client `_streamActive` flag prevents duplicate speak)
-- **Live main UI display**: during streaming output, the `recognized` area shows accumulated text with a typewriter effect
-- **`POST /api/config` memory bug fix**: previously writing to disk did not update in-memory variables, making model switching ineffective. Now it reloads `loadConfig` into memory after writing, and auto-resets on model change
-- **Agent response timeout default**: `claudeTimeoutSec` default 30s → 90s
-- **Settings page UI adjustments**:
-  - "Claude model" → "LLM"
-  - Model dropdown removes the "Default" option and shows only concrete model names
-  - Removed the small source path text below the dropdown
-- **Ball-mode screenshot preview restored**: previously the streaming path had empty text so `linkifyFiles` could not extract image paths; now sending the full text at stream end makes the preview bubble work normally
+- **状态机修复**：流式模式下首个 delta 到达时立刻 `state.set('speaking')` 触发 UI 动画切换；流式结束再补一次带完整文本的 speaking 事件（供球模式截图预览用，客户端 `_streamActive` 标记防重复 speak）
+- **主界面实时显示**：流式输出时 `recognized` 区域打字机效果同步显示累积文本
+- **`POST /api/config` 修内存 bug**：之前写完磁盘不更新内存变量，导致模型切换无效。现在写完重新 `loadConfig` 进内存，模型变化时自动 reset
+- **Agent 响应超时默认值**：`claudeTimeoutSec` 默认 30s → 90s
+- **设置页 UI 调整**：
+  - "Claude 模型" → "大语言模型"
+  - 模型下拉去掉"默认"选项，只显示具体模型名称
+  - 去掉下拉下方的来源路径小字
+- **球模式截图预览恢复**：之前流式路径空 text 导致 `linkifyFiles` 抽不到图片路径，现在流式结束补发完整文本后预览气泡正常
 
 ### Fixed
 
-- **`POST /api/config` writing to disk without updating memory**: after the user saved settings the server still used old values (the root cause of model switching not working)
-- **Streaming TTS `resetAfterTts` switching too early**: previously `_streamChunksLeft` was set to 0 in the SSE done event, so when the last utterance's onend fired it misjudged "all done" and returned to standby early. Now uses `_streamInFlight` (++ when dispatched, -- on onend) with a `_streamDone` flag, resetting only when everything has truly finished playing
-- **Streaming `speak()` double trigger**: the client SSE state handler checks `_streamActive === reqId` during streaming to skip duplicate `speak()`
-- **Ball-mode screenshot preview bubble lost during streaming**: at stream end `state.set('speaking', { text: reply })` sends once more so linkifyFiles can extract image paths
-- **TTS 401 Invalid token**: when the SiliconFlow API key expires it no longer aborts with an alert, and automatically falls back to Web Speech
-- **Chat panel "+" button position**: the hint bubble was originally inserted at the top of the list and not visible; changed to appendChild at the bottom of the list (scrolls to bottom by default), matching normal chat bubble position
+- **`POST /api/config` 写盘不更新内存**：用户保存设置后 server 仍用旧值（这是模型切换无效的根因）
+- **流式 TTS `resetAfterTts` 切太早**：之前在 SSE done 事件里就把 `_streamChunksLeft` 置 0，最后一个 utterance 的 onend 触发时误判为"全部完成"，提前切回 standby。改用 `_streamInFlight`（派发时++、onend 时--）配合 `_streamDone` 标志，只有真正全部播完才 reset
+- **流式 `speak()` 双触发**：客户端 SSE state 处理器在流式时检查 `_streamActive === reqId` 跳过重复 `speak()`
+- **流式状态下球模式截图预览气泡丢失**：流式结束时 `state.set('speaking', { text: reply })` 补一次，linkifyFiles 抽到图片路径
+- **TTS 401 Invalid token**：SiliconFlow API key 过期时不再 alert 中断，自动降级 Web Speech
+- **聊天面板 "+" 按钮位置**：提示气泡原本插在列表顶部看不到，改成 appendChild 到列表底部（默认滚到底），跟普通聊天气泡位置一致
 
 ### Technical
 
-- `lib/chat.js`: adds `onDelta` callback, `--model` flag, `ANTHROPIC_MODEL` env override, `resetAllSessions()`
-- `server.js`: adds `/api/chat/stream` SSE endpoint, `/api/models` endpoint, and fixes memory reload logic in `POST /api/config`
-- `web/app.js`: adds `sendChatStream` / `speakStreamingChunk` / `speakWebSpeechFallback` / `loadAndPopulateModels` / version number reading
-- `web/index.html`: adds chat panel "+" button, settings header version placeholder, LLM dropdown
-- `web/style.css`: adds `.chat-panel-new`, `.chat-msg-system` styles
-- `lib/config.js`: `claudeTimeoutSec` default 30 → 90
+- `lib/chat.js`: 加 `onDelta` 回调、`--model` flag、`ANTHROPIC_MODEL` 环境变量覆盖、`resetAllSessions()`
+- `server.js`: 加 `/api/chat/stream` SSE 端点、`/api/models` 端点、`POST /api/config` 修内存 reload 逻辑
+- `web/app.js`: 加 `sendChatStream` / `speakStreamingChunk` / `speakWebSpeechFallback` / `loadAndPopulateModels` / 版本号读取
+- `web/index.html`: 加聊天面板 "+" 按钮、设置 header 版本号占位、大语言模型下拉
+- `web/style.css`: 加 `.chat-panel-new`、`.chat-msg-system` 样式
+- `lib/config.js`: `claudeTimeoutSec` 默认 30 → 90
 - `package.json`: version `1.0.0` → `2.0.0`

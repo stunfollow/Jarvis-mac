@@ -4,7 +4,7 @@
 # 产物:~/Desktop/JARVIS-<版本>-arm64.dmg,里面放:
 #   JARVIS.app      已 ad-hoc 签名的应用
 #   install.sh      安装脚本(装到 /Applications + 清 quarantine + 初始化 ~/.jarvis)
-#   INSTALL.md      installation guide (can also be pasted whole to the recipient's Claude Code)
+#   安装说明.md      给人看,也可以整段丢给对方的 Claude Code
 #   agent-CLAUDE.md ~/.jarvis/agent/CLAUDE.md 默认模板
 #
 # 为什么签名在打 DMG 之前:配置里 identity:null(没有开发者证书),electron-builder
@@ -40,7 +40,7 @@ find "$STAGE/JARVIS.app/Contents/Resources/node_modules" -type f -name "*.pyc" -
 cp scripts/dmg/agent-CLAUDE.md "$STAGE/agent-CLAUDE.md"
 chmod +x scripts/dmg/install.sh
 sed "s/__VERSION__/$VERSION/g" scripts/dmg/install.sh > "$STAGE/install.sh"
-sed "s/__VERSION__/$VERSION/g" scripts/dmg/INSTALL.md > "$STAGE/INSTALL.md"
+sed "s/__VERSION__/$VERSION/g" scripts/dmg/安装说明.md > "$STAGE/安装说明.md"
 chmod +x "$STAGE/install.sh"
 
 echo "==> 4/4  生成 DMG..."
