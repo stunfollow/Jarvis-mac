@@ -8,7 +8,7 @@
 
 ### Added
 
-- **回答「完整度」显示（普通 / 适中 / 完整）**（后端 `lib/frameworks/claude.js`、`lib/chat.js`、`lib/conversation.js`、`lib/sessions.js`、`server.js`；前端新增 `web/tools.js`，`web/app.js`、`web/panel.js`、`web/quick.css`）：借鉴 jarvis-phone / agent-workbench 的 displayMode 思路。
+- **回答「完整度」显示（普通 / 适中 / 完整）**（后端 `lib/frameworks/claude.js`、`lib/chat.js`、`lib/conversation.js`、`lib/sessions.js`、`server.js`；前端新增 `web/tools.js`，`web/app.js`、`web/panel.js`、`web/quick.css`）：借鉴同类项目的 displayMode 思路。
   - 后端：Claude 适配器捕获 `tool_use` 块，`/api/chat/stream` 实时下发 `tool` 事件，并把工具调用随 assistant 消息落盘（`~/.jarvis/conversations` 记录带 `tools`）；`/api/sessions/{id}/messages` 也从 Claude 原生 transcript 读回工具调用。
   - 前端：主窗对话记录、小窗消息区把工具调用渲染成卡片。三档控制放在快捷指令同一行右侧、右对齐：**普通**（隐藏工具卡，只看回答）/ **适中**（每行一条工具摘要，默认）/ **完整**（展开工具参数）。选择存 localStorage，两个窗口共享。
 

@@ -17,7 +17,7 @@ JARVIS 的对话后端硬编码了 Claude Code：`lib/chat.js` 里 spawn `claude
 调研结论来自 Codex app-server 协议调研笔记（内部资料，未随仓库提供）。要点：
 
 - `codex app-server` 是 JSON-RPC over stdio 的常驻服务，**多轮上下文正常保持**，有 `item/agentMessage/delta` 可做流式输出
-- 与系统里已存在的 codex 共享 daemon（Agent Workbench 用的那个）**零交互**——stdio 模式不连它的 socket
+- 与系统里已存在的 codex 共享 daemon **零交互**——stdio 模式不连它的 socket
 - 审批策略必须用 `never` + `danger-full-access`，等价于 Claude 的 `bypassPermissions`；`on-request` 在语音场景会死等审批
 
 ---
@@ -175,7 +175,7 @@ cwd = projectDir（绝对路径，原样使用；不存在则报错并回落到 
 spawn('codex', ['app-server'], { cwd: opts.cwd, stdio: ['pipe', 'pipe', 'pipe'] })
 ```
 
-- **stdio 传输**，不连共享 daemon，不影响 Agent Workbench
+- **stdio 传输**，不连共享 daemon
 - PATH 需追加常见位置（`/usr/local/bin`、`/opt/homebrew/bin`、`~/.local/bin`、`~/.npm-global/bin`），与 ClaudeSession 同样的处理
 - 进程退出 → fail 掉 pending 请求 → 下次 ask 重建（与 ClaudeSession 一致）
 
