@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <title>JARVIS</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="quick.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- 主视图：粒子球 + 状态文字 -->
+  <div id="mainView" class="view">
+    <canvas id="sphereCanvas"></canvas>
+    <!-- 悬浮球视觉:当前默认走 v2.1 频谱柱(.ball-wave),v3 横向波(.ball-wave-h)和 v1 刻度环点(.ball-dot)保留为备用 -->
+    <div class="ball-dot" id="ballDot" data-state="standby" hidden></div>
+    <div class="ball-wave" id="ballWave" data-state="standby">
+      <span class="bars">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </span>
+      <i class="scanline"></i>
+    </div>
+    <!-- v3 横向波浪线:备用 -->
+    <div class="ball-wave-h" id="ballWaveH" data-state="standby" hidden>
+      <svg class="wave-svg" viewBox="0 0 80 24" preserveAspectRatio="none" aria-hidden="true">
+        <path class="wave-path wave-fill" d="M0,12 Q20,2 40,12 T80,12 L80,24 L0,24 Z"/>
+        <path class="wave-path wave-mid" d="M0,12 Q10,6 20,12 T40,12 T60,12 T80,12" fill="none"/>
+        <path class="wave-path wave-main" d="M0,12 Q5,9 10,12 T20,12 T30,12 T40,12 T50,12 T60,12 T70,12 T80,12" fill="none"/>
+        <path class="wave-path wave-detail" d="M0,12 Q2.5,10.5 5,12 T10,12 T15,12 T20,12 T25,12 T30,12 T35,12 T40,12 T45,12 T50,12 T55,12 T60,12 T65,12 T70,12 T75,12 T80,12" fill="none"/>
+      </svg>
+      <i class="h-baseline"></i>
+      <i class="h-dot h-dot-l"></i>
+      <i class="h-dot h-dot-r"></i>
+    </div>
+    <!-- 球模式下图片/文件预览:agent 发文件时临时扩大球窗口,在 mainView 内显示 -->
+    <div class="ball-image-preview" id="ballImagePreview" hidden>
+      <img id="ballImagePreviewImg" alt="" />
+      <div class="ball-image-preview-file" id="ballImagePreviewFile" hidden>
+        <span class="ball-image-preview-file-icon" id="ballImagePreviewFileIcon">📄</span>
+        <span class="ball-image-preview-file-name" id="ballImagePreviewFileName"></span>
+      </div>
+      <div class="ball-image-preview-name" id="ballImagePreviewName"></div>
+      <div class="ball-image-preview-actions">
+        <button type="button" class="ball-image-preview-btn" id="ballImagePreviewOpen">打开</button>
+        <button type="button" class="ball-image-preview-btn secondary" id="ballImagePreviewClose">关闭</button>
+      </div>
+      <div class="ball-image-preview-hint">8 秒后自动关闭</div>
+    </div>
+    <div class="state-text" id="stateText" data-state="standby">
+      <div class="recognized" id="recognized"></div>
+      <div><span class="dot"></span><span class="label" id="stateLabel">STANDBY</span></div>
+    </div>
+  </div>
+
+  <!-- 音量波浪（说话时显示） -->
+  <div id="volumeBar">
+    <div class="volume-bar"></div>
+    <div class="volume-bar"></div>
+    <div class="volume-bar"></div>
+    <div class="volume-bar"></div>
+    <div class="volume-bar"></div>
+  </div>
+
+  <!-- 打断提示（speaking 态时显示，提示按空格打断） -->
+  <div id="interruptHint" class="interrupt-hint" hidden>
+    <kbd>Space</kbd> 打断
+  </div>
+
+  <!-- 顶部常驻按钮 -->
+  <div class="menu-trigger">
+    <button class="menu-btn icon-btn" id="chatHistoryBtn" title="对话记录" aria-label="对话记录">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+    </button>
+    <button class="menu-btn icon-btn" id="settingsBtn" title="设置" aria-label="设置">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.82 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 设置面板遮罩 -->
+  <div class="settings-overlay" id="settingsOverlay"></div>
+
+  <!-- 设置面板（侧边栏） -->
+  <div id="settingsView">
+    <div class="settings-header">
+      <button class="back-btn" id="backBtn">← 关闭</button>
+      <div class="settings-title">设置 <span id="settingsVersion" style="color:var(--text-faint); font-size:11px; font-weight:normal; margin-left:6px;"></span></div>
+      <div class="save-status" id="saveStatus">已保存</div>
+    </div>
+    <div class="settings-body">
+      <div class="tabs">
+        <button class="tab active" data-tab="tts">音色</button>
+        <button class="tab" data-tab="whisper">唤醒</button>
+        <button class="tab" data-tab="system">系统</button>
+      </div>
+
+      <!-- TTS -->
+      <div class="tab-content active" data-tab="tts">
+        <div class="field">
+          <label>提供商</label>
+          <div class="toggle-row">
+            <button class="toggle-btn active" data-provider="webspeech">Web Speech</button>
+            <button class="toggle-btn" data-provider="siliconflow">硅基流动</button>
+            <button class="toggle-btn" data-provider="local">本地 Qwen</button>
+          </div>
+          <div class="field-hint provider-status" id="providerStatus">
+            <span class="provider-dot"></span><span id="providerStatusText">当前：Web Speech API（系统内置）</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>试听文本</label>
+          <div class="test-bar">
+            <input type="text" id="testText" value="你好，我是 JARVIS。明天天气怎么样？">
+            <button class="btn btn-primary" id="testTts">▶</button>
+          </div>
+        </div>
+
+        <div class="provider-section active" data-provider="webspeech">
+          <div class="field">
+            <label>音色（点击选择）</label>
+            <div class="voice-list" id="voiceList"></div>
+            <div class="field-hint" style="margin-top:8px;">只显示系统已安装的正常中文音色。更多音色：系统设置 → 辅助功能 → 朗读内容 → 系统声音 → 管理声音，下载后重启 JARVIS。</div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>语速 <span id="rateVal" style="color:var(--primary);">1.0</span></label>
+              <input type="range" id="rate" min="0.5" max="1.5" step="0.05" value="1.0">
+            </div>
+            <div class="field">
+              <label>音调 <span id="pitchVal" style="color:var(--primary);">1.0</span></label>
+              <input type="range" id="pitch" min="0.5" max="1.5" step="0.05" value="1.0">
+            </div>
+          </div>
+        </div>
+
+        <div class="provider-section" data-provider="siliconflow">
+          <div class="field">
+            <label>API 地址</label>
+            <input type="text" id="sfApiUrl" value="https://api.siliconflow.cn/v1/audio/speech">
+          </div>
+          <div class="field">
+            <label>API Key</label>
+            <div style="display:flex; gap:8px;">
+              <input type="password" id="sfApiKey" placeholder="sk-..." style="flex:1;">
+              <button class="btn" id="sfFetch" title="拉取可用模型和音色">🔄</button>
+            </div>
+            <div class="field-hint" id="sfFetchStatus"></div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>模型</label>
+              <select id="sfModel"></select>
+              <div class="field-hint">MOSS 约 1 秒；CosyVoice2 约 5-12 秒。切换后点 ▶ 试听，不点保存即可保留当前配置。</div>
+            </div>
+            <div class="field">
+              <label>音色</label>
+              <select id="sfVoice"></select>
+              <div class="field-hint">先点"拉取"</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="provider-section" data-provider="local">
+          <div class="field">
+            <label>模型目录</label>
+            <input type="text" id="localTtsDir" value="~/.myagents/tts">
+            <div class="field-hint">目录里应有 tts-server + qwen-talker-*.gguf + qwen-tokenizer-*.gguf</div>
+          </div>
+          <div class="field">
+            <label>端口</label>
+            <input type="number" id="localTtsPort" value="7789" min="1024" max="65535">
+          </div>
+          <div class="field">
+            <label>音色</label>
+            <div style="display:flex; gap:8px;">
+              <select id="localTtsVoice" style="flex:1;"></select>
+              <button class="btn" id="localTtsVoiceRefresh" title="刷新音色">🔄</button>
+            </div>
+            <div class="field-hint">默认音色 + ~/.myagents/tts/voices/ 里已克隆的音色</div>
+          </div>
+          <div class="field-hint">首次合成会加载约 1.2GB 模型（约 1-3 秒），空闲 5 分钟后自动卸载</div>
+        </div>
+      </div>
+
+      <!-- 唤醒 -->
+      <div class="tab-content" data-tab="whisper">
+        <div class="field">
+          <label>ASR 引擎</label>
+          <div class="toggle-row">
+            <button class="toggle-btn active" data-asrprovider="system">macOS 系统</button>
+            <button class="toggle-btn" data-asrprovider="esp">本地 FunASR</button>
+          </div>
+          <div class="field-hint" id="asrStatusText">当前：macOS 系统 ASR（SFSpeechRecognizer）</div>
+        </div>
+        <div id="asrEspBox" style="display:none">
+          <div class="field">
+            <label>本地 ASR 服务</label>
+            <input type="text" id="asrEspUrl" value="http://127.0.0.1:7003">
+            <div class="field-hint">esp-server 地址（默认 127.0.0.1:7003）</div>
+          </div>
+          <div class="field">
+            <label>Admin Token（可选）</label>
+            <input type="password" id="asrEspToken" placeholder="留空 = 自动读取 ~/.esp-server/.env">
+          </div>
+          <div class="field-hint">本地 ASR 只用于 Cmd 长按（PTT）；唤醒词仍走系统 ASR</div>
+        </div>
+        <div class="field">
+          <label>唤醒词</label>
+          <input type="text" id="wWake" value="嘿，JARVIS">
+          <div class="field-hint">支持模糊匹配,可改成任意字符串</div>
+        </div>
+        <div class="field">
+          <label>ASR 静默判定（毫秒）</label>
+          <input type="number" id="wSilence" value="1200" min="300" step="100">
+          <div class="field-hint">建议 800-2000</div>
+        </div>
+      </div>
+
+      <!-- 系统 -->
+      <div class="tab-content" data-tab="system">
+        <div class="field">
+          <label>智能体名字</label>
+          <input type="text" id="sName" value="JARVIS">
+          <div class="field-hint">窗口标题、对话气泡前缀</div>
+        </div>
+        <div class="field">
+          <label>Agent 模式</label>
+          <div class="toggle-row" id="sAgentMode">
+            <button class="toggle-btn active" data-agentmode="default">默认</button>
+            <button class="toggle-btn" data-agentmode="custom">自定义</button>
+          </div>
+          <div class="field-hint" id="agentModeHint">默认模式：Claude Code + ~/.jarvis/agent，行为与安装时一致</div>
+        </div>
+        <div class="field" id="agentDefaultBox">
+          <label>Agent 工作目录</label>
+          <input type="text" id="sAgentDir" value="./agent" disabled>
+        </div>
+        <div class="field" id="agentCustomBox" style="display:none">
+          <label>Agent 框架</label>
+          <select id="sFramework">
+            <option value="claude">Claude Code</option>
+            <option value="codex">Codex</option>
+          </select>
+        </div>
+        <div class="field" id="agentCustomBox2" style="display:none">
+          <label>项目目录</label>
+          <div class="toggle-row">
+            <input type="text" id="sProjectDir" value="" placeholder="例如 ~/projects/demo-agent">
+            <button class="btn" id="sPickDir" type="button">浏览…</button>
+          </div>
+          <select id="sAgentDirList">
+            <option value="">快捷选择…</option>
+          </select>
+          <div class="field-hint">选中的目录里应该有 AGENTS.md 或 CLAUDE.md</div>
+        </div>
+        <div class="field" id="codexPolicyBox" style="display:none">
+          <label>Codex 审批策略</label>
+          <select id="sCodexApproval">
+            <option value="never">never — 从不问（默认）</option>
+            <option value="on-request">on-request — 需要时问</option>
+            <option value="untrusted">untrusted — 只信任白名单</option>
+          </select>
+          <div class="field-hint">语音助手无法回答审批弹窗，选非 never 时 agent 可能卡住等待</div>
+        </div>
+        <div class="field" id="codexSandboxBox" style="display:none">
+          <label>Codex 沙箱</label>
+          <select id="sCodexSandbox">
+            <option value="danger-full-access">danger-full-access — 完全放开（默认）</option>
+            <option value="workspace-write">workspace-write — 只能写工作目录</option>
+            <option value="read-only">read-only — 只读</option>
+          </select>
+          <div class="field-hint">收紧后 agent 可能无法完成需要写文件/执行命令的任务</div>
+        </div>
+        <div class="field">
+          <label>大语言模型</label>
+          <select id="sClaudeModel"></select>
+        </div>
+        <div class="field">
+          <label>跳过 MCP</label>
+          <div class="toggle-row" id="sSkipMCP">
+            <button class="toggle-btn active" data-skipmcp="off">关</button>
+            <button class="toggle-btn" data-skipmcp="on">开</button>
+          </div>
+          <div class="field-hint">开启后 claude 进程加 --bare，不加载 MCP 服务器（启动更快）；注意也会跳过 CLAUDE.md 自动加载、hooks 等</div>
+        </div>
+        <div class="field">
+          <label>流式 TTS</label>
+          <div class="toggle-row" id="sChatStreaming">
+            <button class="toggle-btn active" data-streaming="true">开</button>
+            <button class="toggle-btn" data-streaming="false">关</button>
+          </div>
+          <div class="field-hint">关掉后走老的"整段生成完才说"路径，用于回滚</div>
+        </div>
+        <div class="field">
+          <label>语音唤醒</label>
+          <div class="toggle-row" id="sVoiceWake">
+            <button class="toggle-btn active" data-wake="off">关</button>
+            <button class="toggle-btn" data-wake="on">开</button>
+          </div>
+          <div class="field-hint">开启后:既能用长按 Cmd,也能用唤醒词 + 命令触发对话。关闭则仅 PTT。</div>
+        </div>
+        <div class="field">
+          <label>连续对话窗口（秒）</label>
+          <input type="number" id="sContWin" value="60" min="5" max="600" step="5">
+          <div class="field-hint">唤醒后 N 秒内多轮对话不切回待机</div>
+        </div>
+        <div class="field">
+          <label>Agent 响应超时（秒）</label>
+          <input type="number" id="sClaudeTimeout" value="30" min="5" max="600" step="5">
+          <div class="field-hint">建议 30-120</div>
+        </div>
+        <div class="field">
+          <label>Agent 推理深度</label>
+          <select id="sEffort">
+            <option value="low">low — 最快，省 token（默认）</option>
+            <option value="medium">medium — 平衡</option>
+            <option value="high">high — 充分思考，最慢</option>
+            <option value="max">max — 最深度（慎用）</option>
+          </select>
+          <div class="field-hint">low 约 4s / high 约 13s，差别巨大</div>
+        </div>
+        <div class="field">
+          <label>额外允许目录</label>
+          <input type="text" id="sAllowedDirs" value="">
+          <div class="field-hint">逗号分隔</div>
+        </div>
+        <div class="field">
+          <label>启动浏览器</label>
+          <input type="text" id="sBrowser" value="Google Chrome">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="saveBtn">💾 保存</button>
+        <button class="btn" id="resetBtn">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 聊天记录面板（右侧滑入） -->
+  <div id="chatPanel-overlay"></div>
+  <aside id="chatPanel">
+    <div class="chat-panel-header">
+      <button class="back-btn" id="chatPanelBack">← 返回</button>
+      <div class="chat-panel-title">对话记录</div>
+      <div class="chat-panel-actions">
+        <button class="chat-panel-clear" id="chatPanelClear">清空</button>
+        <button class="chat-panel-close" id="chatPanelClose">×</button>
+      </div>
+    </div>
+    <div class="chat-panel-toolbar">
+      <select id="chatDayFilter" class="chat-panel-select" title="按日期筛选">
+        <option value="1">今天</option>
+        <option value="3">最近 3 天</option>
+        <option value="7" selected>最近 7 天</option>
+        <option value="30">最近 30 天</option>
+        <option value="0">全部</option>
+      </select>
+      <div class="chat-topic-wrap" id="chatTopicWrap">
+        <button type="button" id="chatTopicTrigger" class="chat-topic-trigger" title="选择话题" aria-haspopup="listbox" aria-expanded="false">
+          <span class="chat-topic-label">全部对话</span>
+          <svg class="chat-topic-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <button type="button" id="chatSearchTopicsBtn" class="chat-panel-icon-btn" title="搜索话题" aria-label="搜索话题">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
+        <!-- 话题菜单:贴在工具行正下方,不再全屏、不压标题 -->
+        <div class="chat-topic-menu" id="chatTopicMenu" hidden role="listbox">
+          <input type="search" id="chatTopicSearch" class="chat-topic-search" placeholder="搜索话题…" autocomplete="off" spellcheck="false" />
+          <div class="chat-topic-list" id="chatTopicList"></div>
+        </div>
+      </div>
+    </div>
+    <div class="chat-panel-body" id="chatPanelBody">
+      <div class="chat-empty">暂无对话记录</div>
+    </div>
+    <div class="chat-panel-footer">
+      <div id="chatAttachments" class="chat-attachments" hidden></div>
+      <div id="chatSlashMenu" class="chat-slash-menu" hidden></div>
+      <div class="quick-bar">
+        <div id="quickRow" class="quick-row"></div>
+        <div id="displayModeCtrl" class="display-mode-slot"></div>
+      </div>
+      <div class="chat-input-row">
+        <button id="chatNewBtn" class="chat-panel-new" title="开启新话题" aria-label="开启新话题">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+        <textarea id="chatInput" class="chat-panel-input" rows="1" placeholder="输入消息…Enter 发送,Shift+Enter 换行" autocomplete="off"></textarea>
+        <button id="chatAttachBtn" class="chat-panel-attach" title="添加文件" aria-label="添加文件">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+          </svg>
+        </button>
+        <input type="file" id="chatFileInput" class="chat-file-input" multiple hidden />
+        <button id="chatSendBtn" class="chat-panel-send" title="发送" aria-label="发送">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2 21l21-9L2 3v7l15 2-15 2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 会话列表（/resume）：覆盖聊天面板 -->
+  <div id="chatSessionsPanel" class="chat-sessions-panel" hidden>
+    <div class="chat-sessions-head">
+      <span>全部会话</span>
+      <input type="search" id="chatSessionsSearch" class="chat-sessions-search" placeholder="搜索话题…" autocomplete="off" spellcheck="false" />
+      <button id="chatSessionsClose" title="返回">✕</button>
+    </div>
+    <div id="chatSessionsBody" class="chat-sessions-body"></div>
+  </div>
+
+  <script src="tools.js"></script>
+  <script src="quick.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

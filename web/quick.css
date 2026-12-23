@@ -1,0 +1,156 @@
+/* 快速指令:输入框上方的 1-10 号标签 + 加号。主窗口和面板共用 */
+
+.quick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 2px;
+  flex-wrap: wrap;   /* 10 个标签在窄窗口下换行,而不是被裁掉 */
+}
+
+.quick-chip {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 240, 255, 0.14);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.28);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.quick-chip.filled {
+  border-color: rgba(0, 240, 255, 0.4);
+  background: rgba(0, 240, 255, 0.1);
+  color: var(--primary, #00f0ff);
+}
+.quick-chip:hover {
+  background: rgba(0, 240, 255, 0.18);
+  border-color: rgba(0, 240, 255, 0.55);
+  color: var(--primary, #00f0ff);
+}
+
+.quick-add {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  border: 1px dashed rgba(0, 240, 255, 0.25);
+  background: transparent;
+  color: rgba(0, 240, 255, 0.55);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.quick-add:hover {
+  border-color: rgba(0, 240, 255, 0.6);
+  color: var(--primary, #00f0ff);
+  background: rgba(0, 240, 255, 0.08);
+}
+
+/* 编辑态:整行换成输入框 + 槽位按钮 */
+.quick-edit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.quick-edit-input {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 240, 255, 0.4);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+}
+.quick-slot {
+  width: 20px;
+  height: 22px;
+  flex: none;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.quick-slot.active {
+  border-color: rgba(0, 240, 255, 0.65);
+  background: rgba(0, 240, 255, 0.18);
+  color: var(--primary, #00f0ff);
+}
+.quick-cancel {
+  width: 20px;
+  height: 22px;
+  flex: none;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 12px;
+  cursor: pointer;
+}
+.quick-cancel:hover { color: rgba(255, 255, 255, 0.85); }
+
+/* 悬停提示（自绘，立刻出现） */
+.quick-tip {
+  position: fixed;
+  z-index: 999;
+  max-width: 240px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(10, 16, 30, 0.98);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+.quick-tip[hidden] { display: none; }
+
+/* 快捷指令行 + 右侧「完整度」切换 */
+.quick-bar { display: flex; align-items: center; gap: 8px; width: 100%; }
+.quick-bar .quick-row { flex: 1 1 auto; min-width: 0; }
+.display-mode-slot { flex: 0 0 auto; margin-left: auto; }
+.display-mode-ctrl {
+  display: inline-flex; border: 1px solid rgba(0,240,255,0.18);
+  border-radius: 6px; overflow: hidden;
+}
+.display-mode-btn {
+  background: transparent; border: none; color: rgba(255,255,255,0.5);
+  font-size: 11px; font-family: inherit; padding: 3px 8px; cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.display-mode-btn + .display-mode-btn { border-left: 1px solid rgba(0,240,255,0.12); }
+.display-mode-btn:hover { color: var(--primary, #00f0ff); }
+.display-mode-btn.active { background: rgba(0,240,255,0.14); color: var(--primary, #00f0ff); }
+
+/* 工具调用卡（普通=隐藏 / 适中=一行摘要 / 完整=展开参数） */
+.tool-cards { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.tool-cards-wrap .tool-cards { margin: 4px 0 10px; }
+.tool-line {
+  border: 1px solid rgba(0,240,255,0.12); background: rgba(255,255,255,0.03);
+  border-radius: 6px; padding: 5px 8px; font-size: 11px; color: rgba(255,255,255,0.7);
+}
+.tool-name { color: #7fb4ff; font-family: ui-monospace, Menlo, monospace; }
+.tool-desc { margin-left: 8px; color: rgba(255,255,255,0.5); font-family: ui-monospace, Menlo, monospace; }
+.tool-detail {
+  margin: 4px 0 0; padding: 6px 8px; background: rgba(0,0,0,0.35); border-radius: 4px;
+  color: rgba(255,255,255,0.6); font-size: 10.5px; white-space: pre-wrap; word-break: break-word;
+  max-height: 220px; overflow: auto; font-family: ui-monospace, Menlo, monospace;
+}

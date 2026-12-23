@@ -1,0 +1,38 @@
+# 依赖
+node_modules/
+
+# 打包产物
+dist/
+
+# 系统垃圾
+.DS_Store
+*.log
+
+# IDE / 编辑器
+.idea/
+.vscode/
+
+# Electron / Claude Code 缓存
+.claude/
+.superpowers/
+
+# 编译产物(开发版 helper,build.sh 重建)
+electron/asr-helper/_JarvisASR.app
+electron/asr-helper/JarvisASR.app
+.metadata_never_index
+
+# 调试 / 临时产物
+.playwright-mcp/
+*.bak
+
+# 本地 agent 说明文件(不入库)
+CLAUDE.md
+AGENTS.md
+
+# 用户数据的 symlink → ~/.jarvis/
+# 这 5 个本地是 symlink,不该提交到仓库;新 clone 的人通过 scripts/init-user-data.sh 自己建
+config.json
+agent
+docs
+conversations
+logs

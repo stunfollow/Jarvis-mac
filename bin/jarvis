@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# jarvis - 米小星 全局启动脚本
+#
+# 用法:
+#   jarvis           启动 Electron 版本(默认,悬浮球 + 主窗口 + macOS 系统 ASR)
+#   jarvis -s        启动 Safari 版本(只跑后端 + 用 Safari 打开,走 Web Speech API)
+#   jarvis stop      关闭所有 jarvis 相关进程
+#   jarvis -h        显示帮助
+#
+# 安装:
+#   ln -s "$(pwd)/bin/jarvis" /opt/homebrew/bin/jarvis
+#   (脚本会自动解析 symlink,所以可以放在任何位置)
+
+set -e
+
+# 解析符号链接,拿到项目根目录(无论在哪个 cwd 调用)
+resolve_link() {
+  local src="$1"
+  while [ -h "$src" ]; do
+    local dir
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    [[ "$src" != /* ]] && src="$dir/$src"
+  done
+  echo "$src"
+}
+
+SCRIPT="$(resolve_link "${BASH_SOURCE[0]}")"
+BIN_DIR="$(cd -P "$(dirname "$SCRIPT")" && pwd)"
+PROJECT_ROOT="$(cd -P "$BIN_DIR/.." && pwd)"
+
+cd "$PROJECT_ROOT"
+
+# ---------- 子命令 ----------
+show_help() {
+  cat <<EOF
+jarvis - 米小星 (JARVIS) 启动器
+
+用法:
+  jarvis              启动 Electron 版 (悬浮球 + macOS 系统 ASR)
+  jarvis -s           启动 Safari 版 (仅后端 + Safari 浏览器,Web Speech API)
+  jarvis stop         关闭所有 jarvis 相关进程
+  jarvis -h, --help   显示这份帮助
+
+项目目录: $PROJECT_ROOT
+EOF
+}
+
+stop_all() {
+  echo "==> 关闭 jarvis 相关进程..."
+  # 关 Electron(jarvis 的)
+  pkill -f "electron .*JARVIS" 2>/dev/null || true
+  # 关 server.js
+  pkill -f "node .*JARVIS/server.js" 2>/dev/null || true
+  # 关 ASR helper
+  pkill -f "jarvis-asr" 2>/dev/null || true
+  echo "✓ 完成"
+}
+
+start_electron() {
+  echo "==> 启动 Electron 版 jarvis..."
+  # 优先用已安装的 /Applications/JARVIS.app(和 Dock 图标行为一致)
+  if [ -d "/Applications/JARVIS.app" ]; then
+    echo "    走 /Applications/JARVIS.app(已安装版)"
+    open -a "/Applications/JARVIS.app"
+    return
+  fi
+  echo "    走开发版: $PROJECT_ROOT"
+  # 先编 ASR helper(如果源比 bundle 新)
+  if [ -f "electron/asr-helper/jarvis-asr.swift" ]; then
+    local src="electron/asr-helper/jarvis-asr.swift"
+    local bin="electron/asr-helper/_JarvisASR.app/Contents/MacOS/jarvis-asr"
+    if [ ! -f "$bin" ] || [ "$src" -nt "$bin" ]; then
+      echo "==> ASR helper 源较新,重新编译..."
+      bash electron/asr-helper/build.sh
+    fi
+  fi
+  exec npx electron .
+}
+
+start_safari() {
+  echo "==> 启动 Safari 版 jarvis..."
+  echo "    项目根: $PROJECT_ROOT"
+  # 后端:后台跑 node server.js,把日志吐到 logs/
+  mkdir -p logs
+  local log_file="logs/safari-$(date +%Y%m%d-%H%M%S).log"
+
+  # 检测端口是否已经被占用(说明 jarvis 已经在跑)
+  local port
+  port=$(node -e "try{console.log(require('./config.json').system.port||7777)}catch(e){console.log(7777)}")
+  if lsof -ti:"$port" >/dev/null 2>&1; then
+    echo "==> 端口 $port 已被占用,假定 jarvis 后端已运行,直接打开 Safari"
+  else
+    echo "==> 启动后端 (端口 $port),日志: $log_file"
+    nohup node server.js >"$log_file" 2>&1 &
+    local pid=$!
+    echo "    后端 PID: $pid"
+    # 等服务起来
+    for i in {1..20}; do
+      if curl -s "http://localhost:$port/health" >/dev/null 2>&1; then
+        break
+      fi
+      sleep 0.2
+    done
+  fi
+
+  echo "==> 用 Safari 打开 http://localhost:$port"
+  open -a Safari "http://localhost:$port"
+}
+
+# ---------- 主入口 ----------
+case "${1:-}" in
+  ""|--electron|-e)
+    start_electron
+    ;;
+  -s|--safari)
+    start_safari
+    ;;
+  stop|--stop)
+    stop_all
+    ;;
+  -h|--help|help)
+    show_help
+    ;;
+  *)
+    echo "未知参数: $1" >&2
+    echo ""
+    show_help
+    exit 1
+    ;;
+esac

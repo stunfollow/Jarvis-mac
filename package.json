@@ -1,0 +1,79 @@
+{
+  "name": "jarvis",
+  "version": "3.7.0",
+  "description": "JARVIS - macOS 个人语音助手",
+  "license": "MIT",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node server.js",
+    "build:asr": "bash electron/asr-helper/build.sh",
+    "build:icon": "bash build/make-icon.sh",
+    "electron": "npm run build:asr && electron .",
+    "electron:dev": "npm run build:asr && electron . --dev",
+    "build:mac": "npm run build:asr && electron-builder --mac",
+    "install:app": "bash scripts/install-app.sh",
+    "build:dmg": "bash scripts/build-dmg.sh",
+    "test": "node --test test/*.test.js test/frameworks/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "nodejs-whisper": "^0.1.4"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.jarvis.desktop",
+    "productName": "JARVIS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "electron/asr-helper/_JarvisASR.app",
+        "to": "JarvisASR.app"
+      },
+      {
+        "from": "server.js",
+        "to": "server.js"
+      },
+      {
+        "from": "lib",
+        "to": "lib"
+      },
+      {
+        "from": "node_modules",
+        "to": "node_modules"
+      },
+      {
+        "from": "web",
+        "to": "web"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.icns",
+      "target": [
+        {
+          "target": "dir",
+          "arch": "arm64"
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "JARVIS 需要使用麦克风以接收语音指令",
+        "NSSpeechRecognitionUsageDescription": "JARVIS 使用 macOS 语音识别来理解你说的话"
+      }
+    }
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

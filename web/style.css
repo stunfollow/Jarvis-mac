@@ -1,0 +1,2001 @@
+/* ================================================
+   JARVIS — 深空科技风格
+   ================================================ */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* 配色 */
+  --bg: #050810;
+  --bg-grid: rgba(0, 240, 255, 0.025);
+  --primary: #00f0ff;
+  --primary-dim: rgba(0, 240, 255, 0.15);
+  --primary-glow: rgba(0, 240, 255, 0.4);
+  --secondary: #a78bfa;
+  --text: rgba(255, 255, 255, 0.9);
+  --text-dim: rgba(255, 255, 255, 0.4);
+  --text-faint: rgba(255, 255, 255, 0.2);
+  --glass-bg: rgba(5, 8, 16, 0.72);
+  --glass-border: rgba(0, 240, 255, 0.1);
+  --radius: 10px;
+
+  /* 状态色 */
+  --color-standby: #00f0ff;
+  --color-listening: #00ff88;
+  --color-thinking: #ff8800;
+  --color-speaking: #a78bfa;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== 视图切换 ===== */
+.view {
+  position: fixed;
+  inset: 0;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.view.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(100%);
+}
+
+/* ===== 深空背景 ===== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0,240,255,0.02) 0%, transparent 40%, transparent 60%, rgba(167,139,250,0.02) 100%),
+    radial-gradient(ellipse 80% 60% at 50% 40%, rgba(0, 120, 200, 0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* 网格线 */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 20%, transparent 80%);
+}
+
+/* ===== 主视图 ===== */
+#mainView {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+#sphereCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* ===== 状态文字（贴在说话波形上方） ===== */
+.state-text {
+  position: fixed;
+  /* bottom: 18vh = 音量条(bottom 12vh + 28px = 12vh+~3.6vh=15.6vh)上方 2.4vh 间距,
+     容器从 18vh 向上长,放更多文字(label 贴底,recognized 在 label 上) */
+  bottom: 18vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  text-align: center;
+  pointer-events: none;
+  width: 92%;
+  max-width: 660px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;    /* 内容从底向上堆:label 贴底,recognized 在 label 上 */
+  align-items: center;
+  gap: 10px;
+}
+
+.state-text .recognized {
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  line-height: 1.55;
+  color: var(--text);
+  margin: 0;
+  max-height: 35vh;             /* 主窗口 782 高,bottom 18vh=141px,文字框向上 ~35vh≈274px,约 12 行 */
+  overflow-y: auto;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: pre-wrap;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  text-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 240, 255, 0.55) transparent;
+  padding: 0 8px;
+  /* 文字可读性:给 recognized 一个非常淡的渐变背景,挡住后面的球体;
+     默认透明,文字没有可见的框 */
+  background: linear-gradient(to top, rgba(5, 8, 16, 0.6) 0%, rgba(5, 8, 16, 0) 100%);
+  border-radius: 8px;
+}
+.state-text .recognized::-webkit-scrollbar { width: 5px; background: rgba(0, 240, 255, 0.04); }
+.state-text .recognized::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.55);
+  border-radius: 3px;
+  transition: background 0.2s;
+}
+.state-text .recognized::-webkit-scrollbar-thumb:hover { background: rgba(0, 240, 255, 0.85); }
+.state-text .recognized.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.state-text .label {
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  font-size: 11px;
+  letter-spacing: 6px;
+  color: var(--primary);
+  text-transform: uppercase;
+  opacity: 0.6;
+  transition: color 0.6s ease;
+}
+.state-text[data-state="listening"] .label { color: var(--color-listening); }
+.state-text[data-state="thinking"] .label { color: var(--color-thinking); }
+.state-text[data-state="speaking"] .label { color: var(--color-speaking); }
+
+/* 状态指示灯 */
+.state-text .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  margin-right: 8px;
+  vertical-align: middle;
+  animation: pulse-dot 2s ease-in-out infinite;
+  box-shadow: 0 0 8px var(--primary);
+}
+.state-text[data-state="listening"] .dot { background: var(--color-listening); box-shadow: 0 0 8px var(--color-listening); }
+.state-text[data-state="thinking"] .dot { background: var(--color-thinking); box-shadow: 0 0 8px var(--color-thinking); animation: spin 1.2s linear infinite; }
+.state-text[data-state="speaking"] .dot { background: var(--color-speaking); box-shadow: 0 0 8px var(--color-speaking); animation: pulse-dot 0.8s ease-in-out infinite; }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.7); }
+}
+@keyframes spin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.3); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+/* ===== 顶部常驻按钮 ===== */
+.menu-trigger {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56px;          /* 顶部 56px 整条可拖动窗口 */
+  /* 左右对称 78px 内边距：避开左侧红绿灯 + 右侧 78px 让按钮整体居中于 380 窗口 */
+  padding: 12px 78px 0 78px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  -webkit-app-region: drag;
+}
+
+.menu-btn {
+  width: 36px;
+  height: 36px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.25s ease;
+  opacity: 0.65;
+  -webkit-app-region: no-drag;
+}
+.menu-btn:hover {
+  opacity: 1;
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 0 16px var(--primary-glow), inset 0 0 8px rgba(0,240,255,0.05);
+}
+.menu-btn.icon-btn svg { display: block; }
+
+#settingsTrigger {
+  /* 三击球体触发，不在 menu-trigger 里 */
+}
+
+/* ===== 设置面板（右侧滑入） ===== */
+#settingsView {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 400px;
+  max-width: 100vw;
+  height: 100vh;
+  background: rgba(5, 8, 16, 0.96);
+  border-left: 1px solid var(--glass-border);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  z-index: 300;
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#settingsView.open {
+  transform: translateX(0);
+}
+#settingsView.open + .settings-overlay {
+  opacity: 1;
+  pointer-events: all;
+}
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 299;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.settings-header {
+  /* 顶部 padding 38px：让"← 关闭"按钮避开 macOS 红绿灯（y:14~30） */
+  padding: 38px 24px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--glass-border);
+  flex-shrink: 0;
+}
+.back-btn {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.12);
+  color: var(--text-dim);
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 1px;
+  font-family: inherit;
+  line-height: 1;
+  transition: all 0.2s;
+  -webkit-app-region: no-drag;
+}
+.back-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.settings-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+.save-status {
+  font-size: 11px;
+  color: var(--primary);
+  letter-spacing: 1px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.save-status.show { opacity: 1; }
+
+.settings-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 24px 60px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,240,255,0.2) transparent;
+}
+.settings-body::-webkit-scrollbar { width: 4px; }
+.settings-body::-webkit-scrollbar-track { background: transparent; }
+.settings-body::-webkit-scrollbar-thumb { background: rgba(0,240,255,0.2); border-radius: 2px; }
+
+/* ===== Tabs ===== */
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--glass-border);
+  margin-bottom: 28px;
+}
+.tab {
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.55);  /* 比 --text-faint 亮约 2.75 倍,保证对比度,但仍弱于 active 状态 */
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  font-family: inherit;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.2s;
+}
+.tab:hover { color: rgba(255, 255, 255, 0.8); }
+.tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ===== Form Fields ===== */
+.field {
+  margin-bottom: 22px;
+}
+.field label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--text-faint);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  font-family: 'JetBrains Mono', monospace;
+}
+.field input[type="text"],
+.field input[type="number"],
+.field input[type="password"],
+.field select {
+  width: 100%;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.field input:focus, .field select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0,240,255,0.08);
+}
+.field-hint {
+  color: var(--text-faint);
+  font-size: 11px;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.toggle-row {
+  display: flex;
+  gap: 8px;
+}
+.toggle-btn {
+  flex: 1;
+  padding: 10px 8px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text-faint);
+  cursor: pointer;
+  border-radius: 6px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.toggle-btn:hover { border-color: rgba(255,255,255,0.15); color: var(--text-dim); }
+.toggle-btn.active {
+  background: rgba(0,240,255,0.08);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* Voice list */
+.voice-list {
+  max-height: 180px;
+  overflow-y: auto;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 6px;
+  padding: 4px;
+}
+.voice-item {
+  padding: 7px 10px;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+  display: flex;
+  justify-content: space-between;
+  transition: all 0.15s;
+}
+.voice-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+.voice-item.selected {
+  background: rgba(0,240,255,0.08);
+  color: var(--primary);
+}
+.voice-item .lang { color: var(--text-faint); font-size: 10px; }
+
+/* Buttons */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--glass-border);
+}
+.btn {
+  padding: 10px 18px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text);
+  cursor: pointer;
+  border-radius: 6px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.btn:hover { border-color: rgba(255,255,255,0.25); }
+.btn-primary {
+  background: rgba(0,240,255,0.1);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.btn-primary:hover { background: rgba(0,240,255,0.2); box-shadow: 0 0 16px rgba(0,240,255,0.2); }
+
+/* Test bar */
+.test-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+.test-bar input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  font-family: inherit;
+}
+.provider-section { display: none; }
+.provider-section.active { display: block; }
+
+/* Provider status */
+.provider-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-size: 11px;
+  margin-top: 8px;
+}
+.provider-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 6px var(--primary);
+  flex-shrink: 0;
+}
+
+/* ===== 聊天记录面板（右侧滑入，与设置面板风格一致） ===== */
+#chatPanel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 400px;
+  max-width: 100vw;
+  height: 100vh;
+  background: rgba(5, 8, 16, 0.96);
+  border-left: 1px solid var(--glass-border);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  z-index: 280;
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#chatPanel.open {
+  transform: translateX(0);
+}
+/* 面板打开时遮罩其余区域，方便点击关闭 */
+#chatPanel-overlay {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  z-index: 270;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+#chatPanel-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+.chat-panel-header {
+  /* 顶部 padding 38px：让"← 返回"按钮避开 macOS 红绿灯（y:14~30） */
+  padding: 38px 20px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--glass-border);
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+}
+.chat-panel-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+.chat-panel-actions { display: flex; gap: 8px; }
+.chat-panel-close {
+  background: transparent;
+  border: none;
+  color: var(--text-faint);
+  font-size: 18px;
+  cursor: pointer;
+  line-height: 1;
+  font-family: inherit;
+  transition: color 0.2s;
+}
+.chat-panel-close:hover { color: var(--text); }
+.chat-panel-clear {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text-faint);
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+.chat-panel-clear:hover { border-color: #ff6b6b; color: #ff6b6b; }
+
+/* 工具栏：日期筛选 + 搜索 */
+.chat-panel-toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--glass-border);
+  flex-shrink: 0;
+}
+.chat-panel-select,
+.chat-panel-search {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 5px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.chat-panel-select {
+  flex: 0 0 auto;
+  min-width: 100px;
+  cursor: pointer;
+}
+.chat-panel-select option { background: var(--bg, #050810); }
+.chat-panel-select optgroup { background: var(--bg, #050810); color: var(--muted, #8a93a6); font-style: normal; }
+/* 自绘话题下拉：触发器占据工具行剩余宽度，菜单贴在它正下方 */
+.chat-topic-wrap { position: relative; flex: 1; min-width: 0; display: flex; gap: 8px; }
+.chat-topic-trigger {
+  flex: 1; min-width: 0;
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(0,240,255,0.18);
+  border-radius: 4px; color: var(--text);
+  padding: 5px 10px; font-size: 12px; font-family: inherit; cursor: pointer;
+  transition: border-color 0.2s;
+}
+.chat-topic-trigger:hover, .chat-topic-trigger[aria-expanded="true"] { border-color: var(--primary); }
+.chat-topic-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-topic-caret { flex: 0 0 auto; opacity: .6; }
+.chat-topic-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 400;
+  background: #0b1120;
+  border: 1px solid rgba(0,240,255,0.22);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+  padding: 8px; display: flex; flex-direction: column; gap: 6px;
+}
+.chat-topic-search {
+  width: 100%; box-sizing: border-box;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(0,240,255,0.18);
+  border-radius: 6px; color: var(--text);
+  padding: 6px 10px; font-size: 12px; font-family: inherit; outline: none;
+}
+.chat-topic-search:focus { border-color: var(--primary); }
+.chat-topic-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.chat-topic-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; }
+.chat-topic-group { padding: 8px 8px 3px; font-size: 11px; letter-spacing: .06em; color: rgba(160,170,190,0.75); }
+.chat-topic-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: transparent; border: none; border-radius: 6px;
+  color: #e6edf6; text-align: left; padding: 7px 9px; font-size: 12px; font-family: inherit; cursor: pointer;
+}
+.chat-topic-item:hover { background: rgba(0,240,255,0.08); }
+.chat-topic-item.active { background: rgba(0,240,255,0.14); color: var(--primary); }
+.chat-topic-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-topic-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.chat-topic-item-main .chat-topic-item-title { flex: none; }
+.chat-topic-item-snippet { font-size: 11px; line-height: 1.35; color: rgba(180,190,205,0.72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-topic-item-time { flex: 0 0 auto; font-size: 11px; color: rgba(160,170,190,0.7); }
+.chat-panel-icon-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  border-radius: 4px;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.chat-panel-icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+.chat-panel-search {
+  flex: 1;
+  min-width: 0;
+}
+.chat-panel-select:focus,
+.chat-panel-search:focus { border-color: var(--primary); }
+.chat-panel-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: rgba(255,255,255,0.4);
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'><path d='M18 6L6 18M6 6l12 12'/></svg>") center/contain no-repeat;
+  cursor: pointer;
+}
+/* 搜索时高亮匹配的文本片段 */
+.chat-panel-body mark {
+  background: rgba(255, 214, 89, 0.85);
+  color: #1a1400;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+.chat-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,240,255,0.15) transparent;
+}
+.chat-panel-body::-webkit-scrollbar { width: 3px; }
+.chat-panel-body::-webkit-scrollbar-thumb { background: rgba(0,240,255,0.15); border-radius: 2px; }
+
+/* ===== agent 发送的文件/图片 chip ===== */
+.chat-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 12px;
+  background: rgba(167, 139, 250, 0.08);
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  border-radius: 10px;
+  font-size: 12px;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.chat-file-chip .chat-file-icon { font-size: 14px; }
+.chat-file-chip .chat-file-name {
+  color: var(--text);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+.chat-file-chip .chat-file-link {
+  color: var(--primary);
+  text-decoration: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 240, 255, 0.08);
+  font-size: 11px;
+  transition: background 0.15s;
+}
+.chat-file-chip .chat-file-link:hover { background: rgba(0, 240, 255, 0.18); }
+
+/* 图片 chip:垂直布局,头部 + 预览图 */
+.chat-file-chip.chat-file-image {
+  display: block;
+  padding: 8px 10px 10px;
+  max-width: 360px;
+}
+.chat-file-chip.chat-file-image .chat-file-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.chat-file-chip.chat-file-image .chat-file-head .chat-file-name {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+.chat-inline-img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 6px;
+  cursor: zoom-in;
+  background: rgba(0, 0, 0, 0.3);
+  object-fit: contain;
+}
+.chat-inline-img:hover { opacity: 0.9; }
+
+/* chat-file-chip.chat-file-image 里的 button 不显示 button 样式 */
+.chat-file-chip button.chat-img-lightbox-trigger {
+  all: unset;
+  display: block;
+  cursor: zoom-in;
+  width: 100%;
+}
+.chat-file-chip button.chat-img-lightbox-trigger:focus { outline: none; }
+
+/* 全屏图片预览 lightbox */
+.chat-img-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: zoom-out;
+  animation: lb-fade-in 0.2s ease-out;
+}
+.chat-img-lightbox[hidden] { display: none !important; }
+.chat-img-lightbox-img {
+  max-width: 90vw;
+  max-height: 80vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+  background: rgba(255, 255, 255, 0.04);
+}
+.chat-img-lightbox-name {
+  margin-top: 14px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.5px;
+}
+.chat-img-lightbox-hint {
+  margin-top: 8px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+@keyframes lb-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ===== 球模式下图片预览(agent 发图时弹出) ===== */
+[hidden] { display: none !important; }  /* hidden 属性优先于任何 display 规则 */
+.ball-image-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 10px;
+  background: rgba(13, 28, 48, 0.95);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  border-radius: 14px;
+  width: calc(100% - 20px);
+  height: calc(100% - 20px);
+  box-sizing: border-box;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+  position: relative;
+  /* 球模式下,父元素#mainView 已经有 cursor: grab,这里保持一致 */
+}
+.ball-image-preview img {
+  max-width: 100%;
+  max-height: calc(100% - 100px);
+  object-fit: contain;
+  border-radius: 8px;
+  cursor: zoom-in;
+  background: rgba(255, 255, 255, 0.04);
+  /* 点图片直接调 IPC 打开 */
+}
+.ball-image-preview-name {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+  font-family: 'JetBrains Mono', monospace;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 非图片文件预览:大图标 + 文件名(球模式下没有缩略图时的替代) */
+.ball-image-preview-file {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 0;
+}
+.ball-image-preview-file-icon {
+  font-size: 96px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 16px rgba(0, 240, 255, 0.35));
+}
+.ball-image-preview-file-name {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+  font-family: 'JetBrains Mono', monospace;
+  text-align: center;
+  word-break: break-all;
+  max-width: 100%;
+  padding: 0 8px;
+}
+.ball-image-preview-actions {
+  display: flex;
+  gap: 8px;
+}
+.ball-image-preview-btn {
+  background: rgba(0, 240, 255, 0.18);
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  color: #00f0ff;
+  padding: 5px 14px;
+  border-radius: 14px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.ball-image-preview-btn.secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.6);
+}
+.ball-image-preview-hint {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.35);
+  position: absolute;
+  bottom: 6px;
+  right: 10px;
+}
+
+/* 在 chat-content 里多个文件换行展示 */
+.chat-content .chat-file-chip { display: flex; }
+.chat-content .chat-file-chip.chat-file-image { display: block; }
+
+.chat-empty {
+  color: var(--text-faint);
+  text-align: center;
+  padding: 36px 0;
+  font-size: 12px;
+}
+
+/* 系统提示条（如"已开启新话题"）—— 居中小气泡，不算对话消息 */
+.chat-msg-system {
+  align-self: center;
+  color: var(--primary);
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  border-radius: 12px;
+  padding: 4px 12px;
+  font-size: 12px;
+  margin: 6px auto;
+  display: inline-block;
+  width: fit-content;
+}
+
+/* ===== 聊天面板底部输入条 ===== */
+.chat-panel-footer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--glass-border);
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* 斜杠命令补全:浮在输入框上方 */
+.chat-slash-menu {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(100% + 4px);
+  background: rgba(10, 16, 30, 0.98);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 30;
+}
+.chat-slash-menu[hidden] { display: none; }
+.chat-slash-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.chat-slash-item.active { background: rgba(0, 240, 255, 0.1); }
+.chat-slash-cmd { font-size: 12.5px; color: var(--primary); }
+.chat-slash-desc { font-size: 11px; color: var(--text-dim); }
+
+/* 会话列表（/resume） */
+.chat-sessions-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 400;   /* 必须高于 #chatPanel(280),否则会话列表被聊天面板盖住 */
+  display: flex;
+  flex-direction: column;
+  background: rgba(5, 8, 16, 0.97);
+  backdrop-filter: blur(20px);
+}
+.chat-sessions-panel[hidden] { display: none; }
+.chat-sessions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 10px;
+  font-size: 12px;
+  letter-spacing: .12em;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--glass-border);
+}
+.chat-sessions-head button {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.chat-sessions-head button:hover { background: rgba(255,255,255,.08); color: var(--text); }
+.chat-sessions-search {
+  flex: 1;
+  min-width: 0;
+  margin: 0 10px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(0,240,255,.18);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 5px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+}
+.chat-sessions-search:focus { border-color: var(--primary); }
+.chat-sessions-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.chat-sessions-body { flex: 1; overflow-y: auto; padding: 8px 0; }
+.chat-sessions-group {
+  padding: 10px 18px 4px;
+  font-size: 11px;
+  letter-spacing: .08em;
+  color: var(--text-faint);
+}
+.chat-sessions-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px;
+  cursor: pointer;
+}
+.chat-sessions-row:hover { background: rgba(0, 240, 255, 0.06); }
+.chat-sessions-row.current .chat-sessions-title { color: var(--primary); }
+.chat-sessions-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-sessions-time { font-size: 11px; color: var(--text-dim); }
+.chat-sessions-edit {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.chat-sessions-row:hover .chat-sessions-edit,
+.chat-sessions-row.current .chat-sessions-edit { opacity: 1; }
+.chat-sessions-edit:hover { background: rgba(255,255,255,.1); color: var(--primary); }
+.chat-sessions-input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 8px;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+.chat-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+.chat-attachments:empty { display: none; }
+.chat-attachments[hidden] { display: none; }
+.chat-attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  border-radius: 14px;
+  padding: 3px 8px 3px 10px;
+  font-size: 12px;
+  color: var(--text);
+  max-width: 220px;
+}
+.chat-attachment-chip.uploading { opacity: 0.5; }
+.chat-attachment-chip.failed { border-color: #ff6b6b; background: rgba(255, 107, 107, 0.1); }
+.chat-attachment-icon {
+  flex: 0 0 14px;
+  color: var(--primary);
+}
+.chat-attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-attachment-remove {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+}
+.chat-attachment-remove:hover { background: rgba(255, 255, 255, 0.08); color: #ff6b6b; }
+.chat-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.chat-panel-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  border-radius: 18px;
+  color: var(--text);
+  padding: 7px 14px;
+  font-size: 13px;
+  font-family: inherit;
+  font-family: inherit;
+  line-height: 1.5;
+  outline: none;
+  resize: none;        /* 不要浏览器自带的 resize 拖拽手柄 */
+  overflow-y: auto;    /* 超过 max-height 出滚动条 */
+  /* 单行高度 ≈ 7+7 (padding) + 13*1.5 (line-height) ≈ 33.5px */
+  height: 33px;
+  min-height: 33px;
+  max-height: 140px;   /* 约 5 行,再多就滚动 */
+  transition: border-color 0.2s;
+}
+.chat-panel-input::placeholder { color: var(--text-faint); }
+.chat-panel-input:focus { border-color: var(--primary); }
+.chat-panel-attach {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-faint);
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  pointer-events: auto;
+}
+.chat-panel-attach:hover { color: var(--primary); border-color: var(--primary); }
+.chat-panel-new {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-faint);
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  pointer-events: auto;
+  padding: 0;
+}
+.chat-panel-new:hover { color: var(--primary); border-color: var(--primary); background: rgba(0, 240, 255, 0.06); }
+.chat-panel-new:active { transform: scale(0.92); }
+.chat-panel-new:disabled { opacity: 0.4; cursor: not-allowed; }
+.chat-panel-new svg { display: block; }
+.chat-panel-send {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--bg, #050810);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s, transform 0.1s;
+  pointer-events: auto;        /* 覆盖 .state-text 的 pointer-events: none */
+}
+.chat-panel-send:hover { opacity: 0.85; }
+.chat-panel-send:active { transform: scale(0.95); }
+.chat-panel-send:disabled { opacity: 0.35; cursor: not-allowed; }
+.chat-panel-send svg { display: block; }
+
+/* 拖入文件时高亮整个聊天面板 */
+.chat-panel.drop-active { outline: 2px dashed var(--primary); outline-offset: -8px; background: rgba(0, 240, 255, 0.04); }
+
+/* 思考中气泡(三个跳动小点) */
+.chat-msg.thinking .chat-bubble {
+  background: rgba(0, 240, 255, 0.06);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  padding: 10px 14px;
+  min-width: 60px;
+}
+.chat-thinking-dots {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 2px 0;
+}
+.chat-thinking-dots span {
+  width: 7px;
+  height: 7px;
+  background: var(--primary);
+  border-radius: 50%;
+  display: inline-block;
+  animation: thinking-bounce 1.2s infinite ease-in-out both;
+  opacity: 0.5;
+}
+.chat-thinking-dots span:nth-child(2) { animation-delay: 0.18s; }
+.chat-thinking-dots span:nth-child(3) { animation-delay: 0.36s; }
+@keyframes thinking-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40% { transform: translateY(-6px); opacity: 1; }
+}
+.chat-day-label {
+  color: var(--text-faint);
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin: 14px 0 8px;
+  text-transform: uppercase;
+  font-family: 'JetBrains Mono', monospace;
+}
+.chat-msg {
+  margin-bottom: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+/* 我的消息：头像在右、气泡在右（flex-direction 反转） */
+.chat-msg.user {
+  flex-direction: row-reverse;
+}
+.chat-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.chat-msg.assistant .chat-avatar { background: rgba(0,240,255,0.12); color: var(--primary); }
+.chat-msg.user .chat-avatar       { background: rgba(255,255,255,0.08); color: var(--text); }
+
+/* 气泡：左对齐给 JARVIS，右对齐给我 */
+.chat-bubble {
+  flex: 0 1 78%;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.04);
+}
+.chat-msg.assistant .chat-bubble {
+  background: rgba(0,240,255,0.06);
+  border: 1px solid rgba(0,240,255,0.12);
+}
+.chat-msg.user .chat-bubble {
+  background: rgba(0,240,255,0.12);
+  border: 1px solid rgba(0,240,255,0.22);
+}
+.chat-meta {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+}
+.chat-content {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.chat-msg.user .chat-meta,
+.chat-msg.user .chat-content {
+  text-align: right;
+}
+
+/* ===== 音量波浪（speak 时显示） ===== */
+
+#volumeBar {
+  position: fixed;
+  bottom: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 28px;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+#volumeBar.active { opacity: 1; }
+
+/* ===== 打断提示（speaking 时底部居中显示） ===== */
+.interrupt-hint {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: rgba(0, 240, 255, 0.7);
+  background: rgba(0, 240, 255, 0.05);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  user-select: none;
+  pointer-events: none;
+}
+.interrupt-hint[hidden] { display: none; }
+.interrupt-hint kbd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 2px 8px;
+  background: rgba(0, 240, 255, 0.12);
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  border-radius: 4px;
+  color: var(--primary);
+}
+.volume-bar {
+  width: 3px;
+  background: var(--secondary);
+  border-radius: 2px;
+  animation: vol-cycle 0.8s ease-in-out infinite;
+  box-shadow: 0 0 6px var(--secondary);
+}
+.volume-bar:nth-child(1) { animation-delay: 0s; }
+.volume-bar:nth-child(2) { animation-delay: 0.1s; }
+.volume-bar:nth-child(3) { animation-delay: 0.2s; }
+.volume-bar:nth-child(4) { animation-delay: 0.3s; }
+.volume-bar:nth-child(5) { animation-delay: 0.4s; }
+@keyframes vol-cycle {
+  0%, 100% { height: 6px; opacity: 0.5; }
+  50% { height: 24px; opacity: 1; }
+}
+
+/* ===== 桌面端窄窗口（Electron 380×680）=====
+   在窄屏下侧栏面板占满窗口宽度，避免 400px 固定宽度溢出 */
+@media (max-width: 500px) {
+  #settingsView, #chatPanel {
+    width: 100vw;
+    border-left: none;
+  }
+  /* 隐藏菜单按钮：球体三击仍可触发设置，聊天面板用 ESC 关闭 */
+  .menu-trigger { gap: 8px; }
+}
+
+/* ===== 悬浮球模式（Electron, 100×100 透明窗内嵌 60×60 圆球）=====
+   关键：
+   1. html/body 强制透明，覆盖任何全局背景（之前 body 默认深色背景透出来像正方形）
+   2. 窗口必须显著大于可见球，否则 macOS 系统边框贴到球边缘像多边形
+   3. 整个 body 是 -webkit-app-region: drag，整窗可拖；#mainView 是 no-drag
+   4. canvas 在悬浮球模式隐藏，由简单的 CSS 圆球替代（避免复杂的星尘）*/
+html, html.ball-mode, body.ball-mode {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+body.ball-mode {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  cursor: grab;
+  overflow: hidden;
+  -webkit-app-region: drag;
+}
+body.ball-mode:active {
+  cursor: grabbing;
+}
+body.ball-mode > *:not(#mainView) {
+  display: none !important;
+}
+body.ball-mode #mainView {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border-radius: 0;
+  overflow: hidden;
+  /* 整个球窗口是 mainView,不再强制 50×50 圆;圆底由 .ball-wave 自己提供 */
+  background: transparent;
+  box-shadow: none;
+  -webkit-app-region: drag;  /* mainView 区域可拖拽窗口 */
+}
+/* 悬浮球：隐藏复杂球体粒子，用纯 CSS 波形线条（v2）/ 刻度环点（v1）替代 */
+body.ball-mode #sphereCanvas,
+body.ball-mode #stateText,
+body.ball-mode .state-text {
+  display: none !important;
+}
+/* 当前默认：v2.1 频谱柱（见 .ball-wave 样式块） */
+body.ball-mode #mainView .ball-wave {
+  display: flex;
+}
+/* 球视觉锚定窗口右下角(覆盖默认的 top:50% / left:50% / translate(-50%,-50%)):
+   不管窗口 80×80 还是 320×420,球视觉在屏幕上的位置都不变。
+   right/bottom 跟 main.js 中 BALL_RIGHT_MARGIN/BALL_BOTTOM_MARGIN 对应 */
+body.ball-mode #mainView > .ball-wave,
+body.ball-mode #mainView > .ball-wave-h,
+body.ball-mode #mainView > .ball-dot {
+  position: absolute;
+  top: auto;
+  right: 15px;
+  bottom: 8px;  /* 与右边距一致(主进程已用 enableLargerThanScreen 让窗口贴到屏幕底) */
+  left: auto;
+  transform: none;
+  pointer-events: auto;  /* 接收点击 → 展开主窗口 */
+  -webkit-app-region: no-drag;  /* 球视觉不参与窗口拖拽,留给 click handler */
+  z-index: 10;
+}
+/* 球视觉自身的圆形底(原本由 mainView 的 radial-gradient + border-radius 提供,
+   现在 mainView 透明,由 .ball-wave / .ball-wave-h 内部画圆底) */
+body.ball-mode #mainView > .ball-wave,
+body.ball-mode #mainView > .ball-wave-h {
+  background: radial-gradient(circle at 50% 50%, #0d1c30 0%, #050a14 70%);
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(0,240,255,0.15);  /* 减弱：去掉 inset 1px 内描边 + 外晕 14px → 8px，节省每帧合成 GPU */
+}
+/* 球模式下图片预览:占满 mainView 上方区域,避开底部球视觉(留 70px) */
+body.ball-mode #mainView > .ball-image-preview {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  width: auto;
+  height: calc(100% - 70px);
+  border-radius: 14px;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;  /* 预览不参与窗口拖拽,留给内部按钮点击 */
+}
+/* v3 横向波浪线保留为备用：去掉下面这条 display:none 并把 .ball-wave 的改成 display:none 即可切回 */
+body.ball-mode #mainView .ball-wave-h {
+  display: none;
+}
+/* v1 刻度环点保留为备用：同上 */
+body.ball-mode #mainView .ball-dot {
+  display: none;
+}
+/* 主窗口里：球视觉默认隐藏（DOM 在 mainView 里但不显示） */
+#mainView .ball-dot,
+#mainView .ball-wave,
+#mainView .ball-wave-h {
+  display: none;
+}
+
+/* ===== 隐藏滚动条 ===== */
+::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ===== 悬浮球视觉（v2.1 · 频谱 + 扫描线，当前默认）=====
+   结构：
+     .ball-mode #mainView       50x50 圆形底 + 径向渐变 + 外发光
+       └─ .ball-wave            50x50 容器（覆盖全部）
+            ├─ .bars            9 条 1.5px 柱状频谱（横排居中）
+            ├─ .baseline        底部基线（频谱分析仪典型元素）
+            └─ .scanline        扫描线（active 时左右扫动）
+   科技感元素：霓虹多层光晕 + 基线 + 扫描线 + 9 频段 + sharp edge
+   旧版（v1 刻度环点）保留在下方注释块中
+*/
+.ball-wave {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 50px;
+  height: 50px;
+  pointer-events: none;
+  /* 内部定位上下文 */
+}
+
+/* 9 条柱状频谱 */
+.ball-wave .bars {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 22px;
+  /* 9*1.5 + 8*1 = 21.5px 宽，居中 */
+}
+.ball-wave .bars > i {
+  display: block;
+  width: 1.5px;
+  height: 30%;
+  background: var(--ball-color, #00f0ff);
+  /* 减弱特效：3 层光晕 → 1 层（保留发光感，节省透明窗口每帧重合成 GPU 开销） */
+  box-shadow: 0 0 6px var(--ball-color, #00f0ff);
+  border-radius: 0.5px;
+  transition: background 0.35s ease, box-shadow 0.35s ease, opacity 0.35s ease;
+  transform-origin: center bottom;
+}
+
+/* 9 条柱子的高度（中间高、两边低），频率谱轮廓 */
+.ball-wave .bars > i:nth-child(1) { height: 22%; }
+.ball-wave .bars > i:nth-child(2) { height: 40%; }
+.ball-wave .bars > i:nth-child(3) { height: 60%; }
+.ball-wave .bars > i:nth-child(4) { height: 80%; }
+.ball-wave .bars > i:nth-child(5) { height: 100%; }
+.ball-wave .bars > i:nth-child(6) { height: 80%; }
+.ball-wave .bars > i:nth-child(7) { height: 60%; }
+.ball-wave .bars > i:nth-child(8) { height: 40%; }
+.ball-wave .bars > i:nth-child(9) { height: 22%; }
+
+/* 底部基线已弃用(2026-06-23 用户反馈"太丑了" → HTML 已移除 <i class="baseline">)。
+   规则保留为强隐藏,即使将来 DOM 漏改也不显示。下面 .ball-wave[data-state=...].baseline 也跟着失效。 */
+.ball-wave .baseline {
+  display: none !important;
+}
+
+/* 扫描线（active 状态时横向扫过；standby 隐藏） */
+.ball-wave .scanline {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) translateX(-12px);
+  width: 1px;
+  height: 24px;
+  background: linear-gradient(180deg,
+    transparent 0%,
+    var(--ball-color, #00f0ff) 50%,
+    transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+/* ===== 状态色 + 节奏 ===== */
+.ball-wave[data-state="standby"] { --ball-color: #00f0ff; }
+.ball-wave[data-state="standby"] .bars > i {
+  opacity: 0.45;  /* 减弱：0.55 → 0.45，视觉更柔 */
+  /* 减弱特效：2.4s → 4.0s 待机动效更舒缓 */
+  animation: wave-idle 4.0s ease-in-out infinite;
+}
+.ball-wave[data-state="standby"] .bars > i:nth-child(odd)  { animation-delay: 0.0s; }
+.ball-wave[data-state="standby"] .bars > i:nth-child(even) { animation-delay: 1.2s; }
+.ball-wave[data-state="standby"] .baseline { width: 28px; opacity: 0.3; }
+.ball-wave[data-state="standby"] .scanline { opacity: 0; }
+
+.ball-wave[data-state="listening"] { --ball-color: #00ff88; }
+.ball-wave[data-state="listening"] .bars > i {
+  animation: wave-pulse 1.1s ease-in-out infinite;
+  opacity: 0.95;
+}
+.ball-wave[data-state="listening"] .bars > i:nth-child(1) { animation-delay: 0.00s; }
+.ball-wave[data-state="listening"] .bars > i:nth-child(2) { animation-delay: 0.07s; }
+.ball-wave[data-state="listening"] .bars > i:nth-child(3) { animation-delay: 0.14s; }
+.ball-wave[data-state="listening"] .bars > i:nth-child(4) { animation-delay: 0.21s; }
+.ball-wave[data-state="listening"] .bars > i:nth-child(5) { animation-delay: 0.28s; }
+.ball-wave[data-state="listening"] .bars > i:nth-child(6) { animation-delay: 0.35s; }
+.ball-wave[data-state="listening"] .bars > i:nth-child(7) { animation-delay: 0.42s; }
+.ball-wave[data-state="listening"] .bars > i:nth-child(8) { animation-delay: 0.49s; }
+.ball-wave[data-state="listening"] .bars > i:nth-child(9) { animation-delay: 0.56s; }
+.ball-wave[data-state="listening"] .baseline { width: 36px; opacity: 0.5; }
+.ball-wave[data-state="listening"] .scanline {
+  opacity: 0.6;
+  animation: scan-sweep 1.4s ease-in-out infinite;
+}
+
+.ball-wave[data-state="thinking"] { --ball-color: #ff8800; }
+.ball-wave[data-state="thinking"] .bars > i {
+  animation: wave-think 0.55s ease-in-out infinite;
+  opacity: 1;
+}
+.ball-wave[data-state="thinking"] .bars > i:nth-child(1) { animation-delay: 0.00s; }
+.ball-wave[data-state="thinking"] .bars > i:nth-child(2) { animation-delay: 0.04s; }
+.ball-wave[data-state="thinking"] .bars > i:nth-child(3) { animation-delay: 0.08s; }
+.ball-wave[data-state="thinking"] .bars > i:nth-child(4) { animation-delay: 0.12s; }
+.ball-wave[data-state="thinking"] .bars > i:nth-child(5) { animation-delay: 0.16s; }
+.ball-wave[data-state="thinking"] .bars > i:nth-child(6) { animation-delay: 0.12s; }
+.ball-wave[data-state="thinking"] .bars > i:nth-child(7) { animation-delay: 0.08s; }
+.ball-wave[data-state="thinking"] .bars > i:nth-child(8) { animation-delay: 0.04s; }
+.ball-wave[data-state="thinking"] .bars > i:nth-child(9) { animation-delay: 0.00s; }
+.ball-wave[data-state="thinking"] .baseline { width: 40px; opacity: 0.6; }
+.ball-wave[data-state="thinking"] .scanline {
+  opacity: 0.8;
+  animation: scan-sweep 0.7s ease-in-out infinite;
+}
+
+.ball-wave[data-state="speaking"] { --ball-color: #a78bfa; }
+.ball-wave[data-state="speaking"] .bars > i {
+  animation: wave-speak 0.35s ease-in-out infinite;
+  opacity: 1;
+}
+.ball-wave[data-state="speaking"] .bars > i:nth-child(1) { animation-delay: 0.00s; }
+.ball-wave[data-state="speaking"] .bars > i:nth-child(2) { animation-delay: 0.04s; }
+.ball-wave[data-state="speaking"] .bars > i:nth-child(3) { animation-delay: 0.08s; }
+.ball-wave[data-state="speaking"] .bars > i:nth-child(4) { animation-delay: 0.12s; }
+.ball-wave[data-state="speaking"] .bars > i:nth-child(5) { animation-delay: 0.16s; }
+.ball-wave[data-state="speaking"] .bars > i:nth-child(6) { animation-delay: 0.20s; }
+.ball-wave[data-state="speaking"] .bars > i:nth-child(7) { animation-delay: 0.24s; }
+.ball-wave[data-state="speaking"] .bars > i:nth-child(8) { animation-delay: 0.28s; }
+.ball-wave[data-state="speaking"] .bars > i:nth-child(9) { animation-delay: 0.32s; }
+.ball-wave[data-state="speaking"] .baseline { width: 44px; opacity: 0.7; }
+.ball-wave[data-state="speaking"] .scanline {
+  opacity: 0.85;
+  animation: scan-sweep 0.5s ease-in-out infinite;
+}
+
+@keyframes wave-idle {
+  0%, 100% { transform: scaleY(0.5); }
+  50%      { transform: scaleY(1); }
+}
+@keyframes wave-pulse {
+  0%, 100% { transform: scaleY(0.4); }
+  50%      { transform: scaleY(1.1); }
+}
+@keyframes wave-think {
+  0%, 100% { transform: scaleY(0.25); }
+  50%      { transform: scaleY(1.2); }
+}
+@keyframes wave-speak {
+  0%, 100% { transform: scaleY(0.35); }
+  50%      { transform: scaleY(1.25); }
+}
+/* 扫描线：横向来回扫过频谱区域（±12px，覆盖 9 条柱宽 21.5px） */
+@keyframes scan-sweep {
+  0%   { transform: translate(-50%, -50%) translateX(-12px); }
+  50%  { transform: translate(-50%, -50%) translateX(12px); }
+  100% { transform: translate(-50%, -50%) translateX(-12px); }
+}
+
+/* ===== 悬浮球视觉（v3 · 多层正弦波，当前默认）=====
+   结构：
+     .ball-mode #mainView          50x50 圆形底 + 径向渐变 + 外发光
+       └─ .ball-wave-h             42x26 横向 SVG 波（居中）
+            ├─ svg.wave-svg        viewBox 0 0 80 24
+            │   ├─ .wave-fill      振幅±5 / 2 周期 / 半透明填充底
+            │   ├─ .wave-mid       振幅±3 / 4 周期 / 中亮描边
+            │   ├─ .wave-main      振幅±2 / 8 周期 / 高亮主波
+            │   └─ .wave-detail    振幅±1 / 16 周期 / 细丝反向流动
+            ├─ .h-baseline         中线（贯穿 SVG 中部，sharp edge）
+            └─ .h-dot              中线两端小光点（leading edge 强光）
+   科技感元素：4 层正弦叠加 + 错相位 + 反向流动 + 中线 + 端点光晕 + 多层霓虹 drop-shadow
+*/
+.ball-wave-h {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 26px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.ball-wave-h .wave-svg {
+  position: absolute;
+  top: 0;
+  left: -42px; /* 让 SVG 实际宽度是容器 2 倍，左移一半，允许 translateX 流动 */
+  width: 84px;
+  height: 26px;
+  display: block;
+  overflow: visible;
+}
+
+.ball-wave-h .wave-path {
+  transition: stroke 0.35s ease, fill 0.35s ease, opacity 0.35s ease;
+  will-change: transform;
+}
+
+/* layer-1 填充波:底色光晕,半透明 */
+.ball-wave-h .wave-fill {
+  fill: var(--ball-color, #00f0ff);
+  fill-opacity: 0.14;
+  stroke: none;
+  filter: drop-shadow(0 0 3px var(--ball-color, #00f0ff));
+}
+
+/* layer-2 中频波:半亮描边,有厚度 */
+.ball-wave-h .wave-mid {
+  fill: none;
+  stroke: var(--ball-color, #00f0ff);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.55;
+  filter: drop-shadow(0 0 2px var(--ball-color, #00f0ff));
+}
+
+/* layer-3 高频主波:最亮、最锐 */
+.ball-wave-h .wave-main {
+  fill: none;
+  stroke: var(--ball-color, #00f0ff);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 1;
+  filter:
+    drop-shadow(0 0 2px var(--ball-color, #00f0ff))
+    drop-shadow(0 0 4px var(--ball-color, #00f0ff))
+    drop-shadow(0 0 8px var(--ball-color, #00f0ff));
+}
+
+/* layer-4 细丝:很细的高频抖动,反向流动叠出毛刺感 */
+.ball-wave-h .wave-detail {
+  fill: none;
+  stroke: var(--ball-color, #00f0ff);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+  opacity: 0.7;
+  filter: drop-shadow(0 0 1.5px var(--ball-color, #00f0ff));
+}
+
+/* 中线:贯穿 SVG 横向,sharp edge */
+.ball-wave-h .h-baseline {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    var(--ball-color, #00f0ff) 20%,
+    var(--ball-color, #00f0ff) 80%,
+    transparent 100%);
+  opacity: 0.3;
+  transition: opacity 0.35s ease, width 0.35s ease, background 0.35s ease;
+}
+
+/* 中线两端的小光点（频谱仪 leading edge 感） */
+.ball-wave-h .h-dot {
+  position: absolute;
+  top: 50%;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: var(--ball-color, #00f0ff);
+  box-shadow:
+    0 0 3px var(--ball-color, #00f0ff),
+    0 0 6px var(--ball-color, #00f0ff),
+    0 0 10px var(--ball-color, #00f0ff);
+  transform: translateY(-50%);
+  transition: background 0.35s ease, box-shadow 0.35s ease, opacity 0.35s ease;
+}
+.ball-wave-h .h-dot-l { left: 1px; }
+.ball-wave-h .h-dot-r { right: 1px; }
+
+/* ===== v3 状态色 + 节奏 =====
+   每个状态:4 层波各跑独立速度,fill/mid/main 同向,detail 反向。
+   速度阶梯:standby 慢 → listening 中 → thinking 快 → speaking 最快
+*/
+.ball-wave-h[data-state="standby"] { --ball-color: #00f0ff; }
+.ball-wave-h[data-state="standby"] .wave-fill   { animation: wave-flow 6.0s linear infinite; fill-opacity: 0.08; }
+.ball-wave-h[data-state="standby"] .wave-mid    { animation: wave-flow 5.0s linear infinite; opacity: 0.35; }
+.ball-wave-h[data-state="standby"] .wave-main   { animation: wave-flow 4.0s linear infinite; opacity: 0.6; }
+.ball-wave-h[data-state="standby"] .wave-detail { animation: wave-flow 3.0s linear infinite reverse; opacity: 0.3; }
+.ball-wave-h[data-state="standby"] .h-baseline { width: 30px; opacity: 0.22; }
+.ball-wave-h[data-state="standby"] .h-dot { opacity: 0.5; }
+
+.ball-wave-h[data-state="listening"] { --ball-color: #00ff88; }
+.ball-wave-h[data-state="listening"] .wave-fill   { animation: wave-flow 3.2s linear infinite; fill-opacity: 0.16; }
+.ball-wave-h[data-state="listening"] .wave-mid    { animation: wave-flow 2.4s linear infinite; opacity: 0.55; }
+.ball-wave-h[data-state="listening"] .wave-main   { animation: wave-flow 1.8s linear infinite, wave-stroke-main 0.9s ease-in-out infinite; opacity: 1; }
+.ball-wave-h[data-state="listening"] .wave-detail { animation: wave-flow 1.4s linear infinite reverse; opacity: 0.75; }
+.ball-wave-h[data-state="listening"] .h-baseline { width: 38px; opacity: 0.5; }
+.ball-wave-h[data-state="listening"] .h-dot {
+  opacity: 1;
+  animation: dot-pulse 0.9s ease-in-out infinite;
+}
+
+.ball-wave-h[data-state="thinking"] { --ball-color: #ff8800; }
+.ball-wave-h[data-state="thinking"] .wave-fill   { animation: wave-flow 1.6s linear infinite; fill-opacity: 0.20; }
+.ball-wave-h[data-state="thinking"] .wave-mid    { animation: wave-flow 1.2s linear infinite; opacity: 0.65; }
+.ball-wave-h[data-state="thinking"] .wave-main   { animation: wave-flow 0.9s linear infinite, wave-stroke-main 0.45s ease-in-out infinite; opacity: 1; }
+.ball-wave-h[data-state="thinking"] .wave-detail { animation: wave-flow 0.7s linear infinite reverse; opacity: 0.85; }
+.ball-wave-h[data-state="thinking"] .h-baseline { width: 42px; opacity: 0.6; }
+.ball-wave-h[data-state="thinking"] .h-dot {
+  opacity: 1;
+  animation: dot-pulse 0.45s ease-in-out infinite;
+}
+
+.ball-wave-h[data-state="speaking"] { --ball-color: #a78bfa; }
+.ball-wave-h[data-state="speaking"] .wave-fill   { animation: wave-flow 1.1s linear infinite; fill-opacity: 0.24; }
+.ball-wave-h[data-state="speaking"] .wave-mid    { animation: wave-flow 0.8s linear infinite; opacity: 0.7; }
+.ball-wave-h[data-state="speaking"] .wave-main   { animation: wave-flow 0.6s linear infinite, wave-stroke-main 0.3s ease-in-out infinite; opacity: 1; }
+.ball-wave-h[data-state="speaking"] .wave-detail { animation: wave-flow 0.45s linear infinite reverse; opacity: 0.9; }
+.ball-wave-h[data-state="speaking"] .h-baseline { width: 46px; opacity: 0.7; }
+.ball-wave-h[data-state="speaking"] .h-dot {
+  opacity: 1;
+  animation: dot-pulse 0.3s ease-in-out infinite;
+}
+
+/* 横向流动:path 平移 42px (viewBox 半宽,SVG 实际宽 84 包含 2 倍内容,平移 42 正好 1 个完整周期),首尾衔接无缝 */
+@keyframes wave-flow {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-42px); }
+}
+
+/* 主波振幅脉冲:用 stroke-width 表达能量起伏 */
+@keyframes wave-stroke-main {
+  0%, 100% { stroke-width: 1.2; }
+  50%      { stroke-width: 1.8; }
+}
+
+/* 端点光点呼吸 */
+@keyframes dot-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 3px var(--ball-color, #00f0ff),
+      0 0 6px var(--ball-color, #00f0ff),
+      0 0 10px var(--ball-color, #00f0ff);
+  }
+  50% {
+    box-shadow:
+      0 0 4px var(--ball-color, #00f0ff),
+      0 0 9px var(--ball-color, #00f0ff),
+      0 0 16px var(--ball-color, #00f0ff);
+  }
+}
+
+/* ===== 悬浮球视觉（v1 · 刻度环点方案，备用）=====
+   结构（由外到内）：
+     .ball-mode #mainView    50x50 圆形底 + 径向渐变 + 外发光
+       ├─ .ball-dot::before  40x40 旋转刻度环（12 个 tick）
+       ├─ .ball-dot          12x12 中心实心点（带状态色光晕）
+       └─ .ball-dot::after   24x24 扩散 ripple（仅 listening/thinking/speaking）
+   状态切换：所有颜色统一走 currentColor + --state-color，0.35s 平滑过渡
+*/
+.ball-dot {
+  /* 中心实心点 */
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ball-color, #00f0ff);
+  color: var(--ball-color, #00f0ff);
+  box-shadow:
+    0 0 6px var(--ball-color, #00f0ff),
+    inset 0 0 4px rgba(255, 255, 255, 0.5);
+  transition: background 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+  pointer-events: none;
+}
+
+/* 旋转刻度环（12 个 tick 围绕球体旋转，营造科技感） */
+.ball-dot::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--ball-color, #00f0ff) 0deg 2deg,
+    transparent 2deg 30deg,
+    var(--ball-color, #00f0ff) 30deg 32deg,
+    transparent 32deg 60deg,
+    var(--ball-color, #00f0ff) 60deg 62deg,
+    transparent 62deg 90deg,
+    var(--ball-color, #00f0ff) 90deg 92deg,
+    transparent 92deg 120deg,
+    var(--ball-color, #00f0ff) 120deg 122deg,
+    transparent 122deg 150deg,
+    var(--ball-color, #00f0ff) 150deg 152deg,
+    transparent 152deg 180deg,
+    var(--ball-color, #00f0ff) 180deg 182deg,
+    transparent 182deg 210deg,
+    var(--ball-color, #00f0ff) 210deg 212deg,
+    transparent 212deg 240deg,
+    var(--ball-color, #00f0ff) 240deg 242deg,
+    transparent 242deg 270deg,
+    var(--ball-color, #00f0ff) 270deg 272deg,
+    transparent 272deg 300deg,
+    var(--ball-color, #00f0ff) 300deg 302deg,
+    transparent 302deg 330deg,
+    var(--ball-color, #00f0ff) 330deg 332deg,
+    transparent 332deg 360deg
+  );
+  /* 仅显示最外圈（中心 70% 透明），形成环状 tick 效果 */
+  -webkit-mask: radial-gradient(circle, transparent 0 17px, #000 17.5px 20px, transparent 20px);
+          mask: radial-gradient(circle, transparent 0 17px, #000 17.5px 20px, transparent 20px);
+  opacity: 0.85;
+  animation: ball-spin 8s linear infinite;
+  transition: background 0.35s ease, opacity 0.35s ease;
+  pointer-events: none;
+}
+
+/* 扩散 ripple（仅 listening/thinking/speaking 触发） */
+.ball-dot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--ball-color, #00f0ff);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, border-color 0.35s ease;
+}
+
+/* ===== 状态色 ===== */
+.ball-dot[data-state="standby"] {
+  --ball-color: #00f0ff;
+  animation: ball-breath 2.6s ease-in-out infinite;
+}
+.ball-dot[data-state="standby"]::before {
+  animation: ball-spin 12s linear infinite;
+  opacity: 0.55;
+}
+.ball-dot[data-state="standby"]::after { opacity: 0; }
+
+.ball-dot[data-state="listening"] {
+  --ball-color: #00ff88;
+  animation: ball-breath 1.4s ease-in-out infinite;
+}
+.ball-dot[data-state="listening"]::before {
+  animation: ball-spin 4s linear infinite;
+  opacity: 0.85;
+}
+.ball-dot[data-state="listening"]::after {
+  opacity: 0.6;
+  animation: ball-ripple 1.4s ease-out infinite;
+}
+
+.ball-dot[data-state="thinking"] {
+  --ball-color: #ff8800;
+  animation: ball-breath 0.7s ease-in-out infinite;
+}
+.ball-dot[data-state="thinking"]::before {
+  animation: ball-spin 1.2s linear infinite;
+  opacity: 1;
+}
+.ball-dot[data-state="thinking"]::after {
+  opacity: 0.5;
+  animation: ball-ripple 0.9s ease-out infinite;
+}
+
+.ball-dot[data-state="speaking"] {
+  --ball-color: #a78bfa;
+  animation: ball-breath 0.4s ease-in-out infinite;
+}
+.ball-dot[data-state="speaking"]::before {
+  animation: ball-spin-reverse 2.4s linear infinite;
+  opacity: 0.9;
+}
+.ball-dot[data-state="speaking"]::after {
+  opacity: 0.65;
+  animation: ball-ripple 0.7s ease-out infinite;
+}
+
+@keyframes ball-breath {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50%      { transform: translate(-50%, -50%) scale(1.4); }
+}
+@keyframes ball-ripple {
+  0%   { transform: translate(-50%, -50%) scale(0.6); opacity: 0.6; }
+  100% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+}
+@keyframes ball-spin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@keyframes ball-spin-reverse {
+  to { transform: translate(-50%, -50%) rotate(-360deg); }
+}

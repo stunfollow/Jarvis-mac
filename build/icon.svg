@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- 米小星 (JARVIS) 应用图标
+       设计:深空底 squircle + 青紫径向渐变球体 + 横向多频正弦波叠加
+       配色与悬浮球内的状态色保持一致 -->
+  <defs>
+    <!-- 深空底色 -->
+    <radialGradient id="bgGrad" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#0a1228"/>
+      <stop offset="60%" stop-color="#050810"/>
+      <stop offset="100%" stop-color="#020308"/>
+    </radialGradient>
+
+    <!-- 中心光球渐变 -->
+    <radialGradient id="orbGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#00f0ff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#00f0ff" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 描边波渐变(横向青→紫) -->
+    <linearGradient id="strokeGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%"  stop-color="#00f0ff" stop-opacity="0.2"/>
+      <stop offset="20%" stop-color="#00f0ff" stop-opacity="1"/>
+      <stop offset="80%" stop-color="#a78bfa" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.2"/>
+    </linearGradient>
+
+    <!-- 模糊滤镜,做光晕 -->
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- macOS squircle (rsuperellipse) 近似:用 22.37% 圆角 -->
+    <clipPath id="squircle">
+      <rect x="0" y="0" width="1024" height="1024" rx="229" ry="229"/>
+    </clipPath>
+  </defs>
+
+  <!-- 底 -->
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+
+    <!-- 极淡背景网格(科技感) -->
+    <g stroke="#00f0ff" stroke-opacity="0.04" stroke-width="1">
+      <line x1="0"   y1="256" x2="1024" y2="256"/>
+      <line x1="0"   y1="512" x2="1024" y2="512"/>
+      <line x1="0"   y1="768" x2="1024" y2="768"/>
+      <line x1="256" y1="0"   x2="256"  y2="1024"/>
+      <line x1="512" y1="0"   x2="512"  y2="1024"/>
+      <line x1="768" y1="0"   x2="768"  y2="1024"/>
+    </g>
+
+    <!-- 中心光球 -->
+    <circle cx="512" cy="512" r="320" fill="url(#orbGrad)" filter="url(#glow)"/>
+
+    <!-- 横向多频波(主波,带光晕) -->
+    <g filter="url(#glow)" fill="none" stroke-linecap="round">
+      <!-- layer 1:大振幅低频(2 个周期) -->
+      <path d="M 132,512 Q 260,360 388,512 T 644,512 T 900,512"
+            stroke="url(#strokeGrad)" stroke-opacity="0.45" stroke-width="22"/>
+      <!-- layer 2:中振幅中频(4 个周期) -->
+      <path d="M 132,512 Q 196,440 260,512 T 388,512 T 516,512 T 644,512 T 772,512 T 900,512"
+            stroke="url(#strokeGrad)" stroke-opacity="0.75" stroke-width="14"/>
+      <!-- layer 3:小振幅高频(8 个周期),最亮 -->
+      <path d="M 132,512 Q 164,476 196,512 T 260,512 T 324,512 T 388,512 T 452,512 T 516,512 T 580,512 T 644,512 T 708,512 T 772,512 T 836,512 T 900,512"
+            stroke="url(#strokeGrad)" stroke-width="9"/>
+    </g>
+
+    <!-- 中线左右端点光点(频谱仪 leading edge) -->
+    <g filter="url(#glow)">
+      <circle cx="132" cy="512" r="14" fill="#00f0ff"/>
+      <circle cx="900" cy="512" r="14" fill="#a78bfa"/>
+    </g>
+  </g>
+
+  <!-- squircle 高光描边 -->
+  <rect x="2" y="2" width="1020" height="1020" rx="227" ry="227"
+        fill="none" stroke="#00f0ff" stroke-opacity="0.12" stroke-width="3"/>
+</svg>
