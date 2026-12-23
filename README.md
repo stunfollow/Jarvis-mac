@@ -1,8 +1,10 @@
-# JARVIS
+# Jarvis-mac
 
-> macOS 个人语音助手。Electron 悬浮球 + macOS 系统 ASR + Claude Code agent + 硅基流动 TTS。
+> macOS 个人语音助手（应用名 JARVIS）。Electron 悬浮球 + macOS 系统 ASR + Claude Code agent + 硅基流动 TTS。
 >
 > 唤醒词:在 **设置 → 唤醒** 里自定义(默认 `"嘿，JARVIS"`,支持模糊匹配)
+
+相关仓库：[jarvis-phone](https://github.com/stunfollow/jarvis-phone)（手机端 App）· [jarvis-backend](https://github.com/stunfollow/jarvis-backend)（电脑 / 服务器端 Hub 网关）· [jarvis-watch](https://github.com/stunfollow/jarvis-watch)（手表端 App）
 
 **当前版本:`v3.7.0`** — 后端进程独立 + 自动重启、流式 TTS、多模型切换、TTS 自动降级、对话记录「日期+话题下拉+话题/内容搜索」+ 小窗搜索/刷新 + 快捷指令 10 条 + 回答完整度(普通/适中/完整)
 
@@ -35,19 +37,38 @@
 
 ## 安装与使用
 
+### 前置要求
+
+- **Apple Silicon（arm64）Mac**：打包脚本与 ASR helper 只支持 arm64
+- **Xcode 命令行工具**：`xcode-select --install`（编译 Swift ASR helper 需要 `swiftc`）
+- **Node.js 18+**（推荐 20+）
+- **Claude Code CLI**：已安装并登录，命令行能直接运行 `claude`（对话后端会以 `bypassPermissions` 模式调用它）
+- 可选：**硅基流动 API Key**（用于 CosyVoice2 TTS，在 App 设置里填写；不填则退回系统 Web Speech）
+
 ### 第一次部署
 
 ```bash
-cd /path/to/JARVIS
+cd /path/to/Jarvis-mac
 npm install
-npm run install:app           # 编 ASR helper + 打包 + 装到 /Applications
 
-# 确保数据目录存在
-ls ~/.jarvis/    # 应该看到 config.json / agent / docs / conversations / logs
+# 初始化数据目录 ~/.jarvis（新机器不会自动生成；会创建目录并把仓库根目录的
+# config.json / agent / docs / conversations / logs 链接过去）
+bash scripts/init-user-data.sh
+# 可选：放一份 agent 指令模板（不放也能启动）
+cp scripts/dmg/agent-CLAUDE.md ~/.jarvis/agent/CLAUDE.md
+
+# 编译 ASR helper + 打包 + 安装到 /Applications
+npm run install:app
 
 # 注册 jarvis 命令(可选)
 ln -sf "$(pwd)/bin/jarvis" /opt/homebrew/bin/jarvis
 ```
+
+`~/.jarvis/config.json` 不存在时后端会使用默认配置启动，在 App 设置页修改并保存后会写入。
+
+首次启动需在「系统设置 → 隐私与安全性」中授权 JARVIS：**麦克风**、**语音识别**、**输入监控**（见 `scripts/dmg/install.sh` 的提示），授权后退出再重新打开。
+
+不想打包成 .app 时，也可以直接 `npm start` 只跑本地 Node 后端（默认 `http://localhost:7777`），用浏览器打开；或 `npm run electron` 以开发模式启动 Electron。
 
 > **数据迁移到新机器**:把 `~/.jarvis/` 整个 cp 过去即可,跟 .app 解耦。
 
@@ -241,4 +262,4 @@ JARVIS/
 
 ## 许可
 
-私人项目,自用。
+本项目以 MIT 许可开源，见 [LICENSE](LICENSE)。
