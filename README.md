@@ -1,126 +1,126 @@
 # Jarvis-mac
 
-> macOS 个人语音助手（应用名 JARVIS）。Electron 悬浮球 + macOS 系统 ASR + Claude Code agent + 硅基流动 TTS。
+> macOS personal voice assistant (app name JARVIS). Electron floating ball + macOS system ASR + Claude Code agent + SiliconFlow TTS.
 >
-> 唤醒词:在 **设置 → 唤醒** 里自定义(默认 `"嘿，JARVIS"`,支持模糊匹配)
+> Wake word: customize it in **Settings → Wake**. The default is `"Hey, JARVIS"` (the actual default is the Chinese phrase, shown here in English), with fuzzy matching supported.
 
-相关仓库：[jarvis-phone](https://github.com/stunfollow/jarvis-phone)（手机端 App）· [jarvis-backend](https://github.com/stunfollow/jarvis-backend)（电脑 / 服务器端 Hub 网关）· [jarvis-watch](https://github.com/stunfollow/jarvis-watch)（手表端 App）
+Related repos: [jarvis-phone](https://github.com/stunfollow/jarvis-phone) (mobile app) · [jarvis-backend](https://github.com/stunfollow/jarvis-backend) (desktop / server-side Hub gateway) · [jarvis-watch](https://github.com/stunfollow/jarvis-watch) (watch app)
 
-**当前版本:`v3.7.0`** — 后端进程独立 + 自动重启、流式 TTS、多模型切换、TTS 自动降级、对话记录「日期+话题下拉+话题/内容搜索」+ 小窗搜索/刷新 + 快捷指令 10 条 + 回答完整度(普通/适中/完整)
+**Current version: `v3.7.0`** — standalone backend process + automatic restart, streaming TTS, multi-model switching, automatic TTS fallback, conversation history with "date + topic dropdown + topic/content search", small-window search/refresh, 10 quick commands, and answer completeness (normal / moderate / full)
 
-详细变更见 [CHANGELOG.md](./CHANGELOG.md)。
-
----
-
-## 它是什么
-
-一个常驻 macOS Dock 的 .app:
-
-- 右下角有个 50px 的圆形悬浮球(贴着 Dock 行),实时显示状态(待机 / 监听 / 思考 / 说话)
-- 喊唤醒词(默认"嘿,JARVIS",可在设置里改) → 球变绿 → 说你的指令 → 球变橙(思考) → 球变紫(回答) → 自动回到待机
-- 主窗口可从悬浮球点出来,显示对话历史、设置面板、文本输入
-- 后端是个本地 Node.js + Express 服务,Electron 渲染前端;ASR 走 macOS SFSpeechRecognizer(Swift helper);TTS 默认走硅基流动 CosyVoice2,可切回 Web Speech(硅基流动失败时自动降级);chat 走 Claude Code CLI
+See [CHANGELOG.md](./CHANGELOG.md) for detailed changes.
 
 ---
 
-## v2.0 重点更新
+## What it is
 
-| 新增 | 说明 |
+A .app that lives in the macOS Dock:
+
+- A 50px circular floating ball in the bottom-right corner (aligned with the Dock row) that shows status in real time (standby / listening / thinking / speaking)
+- Say the wake word (default "Hey, JARVIS"; changeable in settings) → the ball turns green → say your command → the ball turns orange (thinking) → the ball turns purple (answering) → it automatically returns to standby
+- Click the floating ball to open the main window, which shows conversation history, the settings panel, and text input
+- The backend is a local Node.js + Express service; Electron renders the frontend; ASR uses macOS SFSpeechRecognizer (Swift helper); TTS uses SiliconFlow CosyVoice2 by default and can fall back to Web Speech (auto-fallback when SiliconFlow fails); chat uses the Claude Code CLI
+
+---
+
+## v2.0 highlights
+
+| New | Description |
 |------|------|
-| **流式 TTS(边想边说)** | Claude 一边生成文本一边喂给 TTS,感知延迟从 6-7s 降到 1-2s。可在 设置 → 系统 → 流式 TTS 关闭,关闭后回退到"等整段说完才播"。 |
-| **大语言模型切换** | 设置 → 系统 → 大语言模型 下拉选择,模型列表从 `~/.claude/settings.json` 的 `ANTHROPIC_DEFAULT_*_MODEL` 字段动态读取(支持 cc-switch 切换的多个模型)。保存后立即生效,自动重置会话,不用重启。 |
-| **聊天面板"+"按钮** | 输入框左侧加号按钮一键开启新话题,杀掉旧 Claude 进程并用新 UUID 开新 session,提示气泡出现在聊天面板底部。 |
-| **TTS 自动降级** | 硅基流动 API Key 过期或网络出错时,自动降级到 Web Speech API,不再因 alert 中断。流式场景下首次失败后整段降级。 |
-| **设置 header 显示版本号** | 当前版本号 `v2.0.0` 显示在 设置 标题右侧。 |
+| **Streaming TTS (speak while thinking)** | Claude feeds text to TTS as it is generated, cutting perceived latency from 6-7s to 1-2s. Can be turned off in Settings → System → Streaming TTS; when off, it falls back to "wait for the whole answer before speaking". |
+| **LLM switching** | Choose from the Settings → System → LLM dropdown. The model list is read dynamically from the `ANTHROPIC_DEFAULT_*_MODEL` fields in `~/.claude/settings.json` (supports multiple models switched via cc-switch). Takes effect immediately on save; sessions reset automatically, with no restart required. |
+| **Chat panel "+" button** | The plus button to the left of the input opens a new topic in one click: kills the old Claude process and starts a new session with a new UUID. A hint bubble appears at the bottom of the chat panel. |
+| **Automatic TTS fallback** | When the SiliconFlow API key expires or a network error occurs, it automatically falls back to the Web Speech API instead of aborting with an alert. In streaming mode, the first failure falls back the whole stream. |
+| **Version number in settings header** | The current version number `v2.0.0` appears to the right of the Settings title. |
 
 ---
 
-## 安装与使用
+## Installation and usage
 
-### 前置要求
+### Prerequisites
 
-- **Apple Silicon（arm64）Mac**：打包脚本与 ASR helper 只支持 arm64
-- **Xcode 命令行工具**：`xcode-select --install`（编译 Swift ASR helper 需要 `swiftc`）
-- **Node.js 18+**（推荐 20+）
-- **Claude Code CLI**：已安装并登录，命令行能直接运行 `claude`（对话后端会以 `bypassPermissions` 模式调用它）
-- 可选：**硅基流动 API Key**（用于 CosyVoice2 TTS，在 App 设置里填写；不填则退回系统 Web Speech）
+- **Apple Silicon (arm64) Mac**: the packaging script and ASR helper support arm64 only
+- **Xcode command line tools**: `xcode-select --install` (`swiftc` is needed to compile the Swift ASR helper)
+- **Node.js 18+** (20+ recommended)
+- **Claude Code CLI**: installed and logged in, with `claude` runnable from the command line (the chat backend invokes it in `bypassPermissions` mode)
+- Optional: **SiliconFlow API key** (for CosyVoice2 TTS, entered in the app settings; if left empty, it falls back to system Web Speech)
 
-### 第一次部署
+### First deployment
 
 ```bash
 cd /path/to/Jarvis-mac
 npm install
 
-# 初始化数据目录 ~/.jarvis（新机器不会自动生成；会创建目录并把仓库根目录的
-# config.json / agent / docs / conversations / logs 链接过去）
+# Initialize the data directory ~/.jarvis (not generated automatically on a new machine;
+# creates the directory and links config.json / agent / docs / conversations / logs from the repo root)
 bash scripts/init-user-data.sh
-# 可选：放一份 agent 指令模板（不放也能启动）
+# Optional: install an agent instruction template (app can start without it)
 cp scripts/dmg/agent-CLAUDE.md ~/.jarvis/agent/CLAUDE.md
 
-# 编译 ASR helper + 打包 + 安装到 /Applications
+# Build the ASR helper + package + install to /Applications
 npm run install:app
 
-# 注册 jarvis 命令(可选)
+# Register the jarvis command (optional)
 ln -sf "$(pwd)/bin/jarvis" /opt/homebrew/bin/jarvis
 ```
 
-`~/.jarvis/config.json` 不存在时后端会使用默认配置启动，在 App 设置页修改并保存后会写入。
+When `~/.jarvis/config.json` does not exist, the backend starts with default configuration; changes made in the app settings page are written when saved.
 
-首次启动需在「系统设置 → 隐私与安全性」中授权 JARVIS：**麦克风**、**语音识别**、**输入监控**（见 `scripts/dmg/install.sh` 的提示），授权后退出再重新打开。
+On first launch, grant JARVIS the following permissions in "System Settings → Privacy & Security": **Microphone**, **Speech Recognition**, and **Input Monitoring** (see the prompts in `scripts/dmg/install.sh`). After granting them, quit and reopen the app.
 
-不想打包成 .app 时，也可以直接 `npm start` 只跑本地 Node 后端（默认 `http://localhost:7777`），用浏览器打开；或 `npm run electron` 以开发模式启动 Electron。
+If you do not want to package a .app, you can also run `npm start` to start only the local Node backend (default `http://localhost:7777`) and open it in a browser, or run `npm run electron` to start Electron in development mode.
 
-> **数据迁移到新机器**:把 `~/.jarvis/` 整个 cp 过去即可,跟 .app 解耦。
+> **Migrating data to a new machine**: just copy the whole `~/.jarvis/` directory over; it is decoupled from the .app.
 
-### 打包 DMG(发给别人)
+### Building a DMG (to share with others)
 
 ```bash
-npm run build:dmg             # → ~/Desktop/JARVIS-<版本>-arm64.dmg
+npm run build:dmg             # → ~/Desktop/JARVIS-<version>-arm64.dmg
 ```
 
-DMG 里放 4 个文件:`JARVIS.app`(已 ad-hoc 签名)、`install.sh`、`安装说明.md`、`agent-CLAUDE.md`。
-对方执行 `bash /Volumes/JARVIS/install.sh` 即可,脚本会装到 /Applications、清 quarantine、初始化 `~/.jarvis`。
-模板在 `scripts/dmg/`,改文案改那里。
+The DMG contains 4 files: `JARVIS.app` (ad-hoc signed), `install.sh`, the installation guide, and `agent-CLAUDE.md`.
+The recipient runs `bash /Volumes/JARVIS/install.sh`; the script installs to /Applications, clears quarantine, and initializes `~/.jarvis`.
+The templates are in `scripts/dmg/`; edit copy there.
 
-先签名再打 DMG,不签名的话对方 macOS 26 会被 Gatekeeper 清掉。
+Sign first, then build the DMG; without signing, Gatekeeper will remove it on macOS 26.
 
-### 启动
+### Launching
 
-3 种方式任选:
+Pick any of these 3 ways:
 
-| 方式 | 用法 | 适合场景 |
+| Method | Usage | Best for |
 |------|------|---------|
-| **Dock 图标**(推荐) | Finder → 应用程序 → **JARVIS**;首次启动右键 Dock 图标 → 选项 → 保留在 Dock | 日常使用 |
-| **Launchpad / Spotlight** | 搜 "JARVIS" → 回车 | 日常使用 |
-| **`jarvis` 命令行** | 任意 cwd 都能 `jarvis` 启动 .app | 命令行流 |
-| **`./start.sh`** | 只跑 Node 后端 + 浏览器打开,不启动 Electron | 开发调试 web/server |
-| **`npm run electron`** | 开发模式启 Electron(自动 rebuild ASR helper) | 开发调试 main 进程 |
+| **Dock icon** (recommended) | Finder → Applications → **JARVIS**; on first launch, right-click the Dock icon → Options → Keep in Dock | Daily use |
+| **Launchpad / Spotlight** | Search "JARVIS" → Enter | Daily use |
+| **`jarvis` CLI** | Run `jarvis` from any cwd to launch the .app | Command-line users |
+| **`./start.sh`** | Runs only the Node backend and opens the browser; does not start Electron | Developing/debugging web/server |
+| **`npm run electron`** | Starts Electron in development mode (automatically rebuilds the ASR helper) | Developing/debugging the main process |
 
-### Safari 模式(不打包,纯网页)
+### Safari mode (no packaging, pure web)
 
 ```bash
-jarvis -s     # 启动后端 + Safari 自动打开 http://localhost:7777
-jarvis stop   # 关闭所有 jarvis 进程
+jarvis -s     # start backend + automatically open http://localhost:7777 in Safari
+jarvis stop   # stop all jarvis processes
 ```
 
 ---
 
-## 用户数据目录:`~/.jarvis/`
+## User data directory: `~/.jarvis/`
 
-**`~/.jarvis/` 是唯一数据源**。开发模式和 .app 共享同一份数据,所以你在设置面板里改的、用 vim 改的 `agent/CLAUDE.md`,**开发跑 `npm start` / `jarvis` / `./start.sh` 和点 Dock 图标的 .app 看到的是同一个**。
+**`~/.jarvis/` is the single source of truth**. Development mode and the .app share the same data, so what you change in the settings panel, including `agent/CLAUDE.md` edited with vim, is **the same data seen by `npm start` / `jarvis` / `./start.sh` in development and the .app launched from the Dock icon**.
 
 ```
 ~/.jarvis/
-├── config.json          系统设置(端口/唤醒词/TTS/Claude effort 等)
-├── agent/               Claude Code 工作目录
-│   ├── CLAUDE.md        agent 指令,改完立刻生效
-│   └── manuals/         操作手册
-├── docs/                附件 / 邮件 / superpowers / plans
-├── conversations/       对话历史 JSONL(按日)
-└── logs/                运行日志(按日)
+├── config.json          system settings (port / wake word / TTS / Claude effort, etc.)
+├── agent/               Claude Code working directory
+│   ├── CLAUDE.md        agent instructions; changes take effect immediately
+│   └── manuals/         operation manuals
+├── docs/                attachments / email / superpowers / plans
+├── conversations/       conversation history JSONL (by day)
+└── logs/                runtime logs (by day)
 ```
 
-**开发目录里**对应的位置都是 **symlink** 指向 `~/.jarvis/`:
+**In the development directory**, the corresponding locations are **symlinks** pointing to `~/.jarvis/`:
 
 ```
 JARVIS/
@@ -131,74 +131,74 @@ JARVIS/
 └── logs            -> ~/.jarvis/logs
 ```
 
-所以你既可以在 `~/.jarvis/agent/CLAUDE.md` 改,也可以在 `JARVIS/agent/CLAUDE.md` 改 —— 是同一个文件。
+So you can edit either `~/.jarvis/agent/CLAUDE.md` or `JARVIS/agent/CLAUDE.md`; they are the same file.
 
-### 想改设置或 agent 行为?
+### Want to change settings or agent behavior?
 
-| 你想改什么 | 改哪里 | 是否要重启 |
+| What you want to change | Where to change it | Restart needed? |
 |-----------|--------|----------|
-| TTS 音色 / 唤醒词 / 端口 / 超时... | 主窗口 → 设置面板 → 保存(写 `~/.jarvis/config.json`) | 改完保存后,部分设置下次 chat 生效 |
-| `agent/CLAUDE.md` 指令 | `vim ~/.jarvis/agent/CLAUDE.md`(或开发目录的同名 symlink) | 下次 chat 立刻生效 |
-| `agent/manuals/*.md` 文档 | 同上 | 同上 |
-| 任何 JS/CSS/HTML 代码逻辑 | 改源码 → `npm run install:app` 重新打包 | 重新启动 .app |
+| TTS voice / wake word / port / timeout... | Main window → Settings panel → Save (writes `~/.jarvis/config.json`) | After saving, some settings take effect on the next chat |
+| `agent/CLAUDE.md` instructions | `vim ~/.jarvis/agent/CLAUDE.md` (or the matching symlink in the development directory) | Takes effect immediately on the next chat |
+| `agent/manuals/*.md` docs | Same as above | Same as above |
+| Any JS/CSS/HTML code logic | Edit source → `npm run install:app` to repackage | Restart the .app |
 
 ---
 
-## 升级 / 重新打包
+## Upgrading / repackaging
 
 ```bash
 cd /path/to/JARVIS
-npm run install:app   # 重新编 ASR helper + 打包 + 覆盖 /Applications/JARVIS.app
+npm run install:app   # rebuild ASR helper + package + overwrite /Applications/JARVIS.app
 ```
 
-**`~/.jarvis/` 不会被打包进 .app,也不会被覆盖** —— 升级 .app 只更新代码,你的 config / agent / 对话历史完整保留。
+**`~/.jarvis/` is not packaged into the .app and is never overwritten**: upgrading the .app only updates the code, and your config / agent / conversation history remain intact.
 
-### 想恢复"出厂默认"?
+### Want to restore "factory defaults"?
 
-`~/.jarvis/` 是你自己的数据,我们不在 .app 里放出厂模板。如果想从零开始:
+`~/.jarvis/` is your own data, and we do not ship factory templates inside the .app. To start from scratch:
 
 ```bash
-# 备份当前数据
+# Back up current data
 mv ~/.jarvis ~/.jarvis.bak
 
-# 重新装,手动建必要文件(或从某个仓库 cp 一份初始 config.json/agent/docs)
+# Reinstall, create the necessary files manually (or cp an initial config.json/agent/docs from a repo)
 mkdir ~/.jarvis
-# ... 自己填充 config.json / agent / docs ...
+# ... populate config.json / agent / docs yourself ...
 ```
 
 ---
 
-## 项目结构
+## Project structure
 
 ```
 JARVIS/
-├── bin/jarvis                    全局 CLI(软链到 /opt/homebrew/bin/jarvis)
-├── start.sh                      开发模式启动(只 Node 后端 + 浏览器)
-├── build/                        打包资源
-│   ├── icon.svg / icon.icns     应用图标
-│   └── make-icon.sh             SVG → ICNS 脚本
+├── bin/jarvis                    global CLI (symlinked to /opt/homebrew/bin/jarvis)
+├── start.sh                      dev-mode startup (Node backend + browser only)
+├── build/                        packaging assets
+│   ├── icon.svg / icon.icns     app icons
+│   └── make-icon.sh             SVG → ICNS script
 ├── electron/
-│   ├── main.js                  Electron 主进程(悬浮球 + 主窗口 + 单实例锁)
-│   ├── preload.js               IPC 桥
+│   ├── main.js                  Electron main process (floating ball + main window + single-instance lock)
+│   ├── preload.js               IPC bridge
 │   └── asr-helper/
-│       ├── jarvis-asr.swift     macOS SFSpeechRecognizer 包装
-│       ├── build.sh             编译 → _JarvisASR.app(下划线开头,不出现在 Launchpad)
-│       └── Info.plist           LSUIElement + LSBackgroundOnly + TCC 描述
-├── lib/                          后端业务模块
-│   ├── paths.js                 ⭐ 统一的路径源头(~/.jarvis/ 解析)
-│   ├── config.js                config.json 加载
-│   ├── chat.js                  Claude Code 长连接 session
-│   ├── conversation.js          对话 JSONL 读写
-│   ├── state.js                 状态机 + SSE 推送
-│   ├── logger.js                文件日志
-│   ├── wake-word.js             唤醒词模糊匹配
-│   └── audio-capture.js         音频采集(备用)
-├── web/                          前端静态资源
+│       ├── jarvis-asr.swift     macOS SFSpeechRecognizer wrapper
+│       ├── build.sh             build → _JarvisASR.app (leading underscore, hidden from Launchpad)
+│       └── Info.plist           LSUIElement + LSBackgroundOnly + TCC descriptions
+├── lib/                          backend business modules
+│   ├── paths.js                 ⭐ single source of paths (~/.jarvis/ resolution)
+│   ├── config.js                config.json loading
+│   ├── chat.js                  Claude Code persistent session
+│   ├── conversation.js          conversation JSONL read/write
+│   ├── state.js                 state machine + SSE push
+│   ├── logger.js                file logging
+│   ├── wake-word.js             wake word fuzzy matching
+│   └── audio-capture.js         audio capture (fallback)
+├── web/                          frontend static assets
 │   ├── index.html / app.js / style.css
-│   └── (悬浮球视觉 v1/v2.1/v3 共存,默认 v2.1 频谱柱)
-├── server.js                     Express 入口
-├── scripts/                      开发工具
-├── test/                         单测
+│   └── (floating ball visuals v1/v2.1/v3 coexist; default is v2.1 spectrum bars)
+├── server.js                     Express entry point
+├── scripts/                      developer tools
+├── test/                         unit tests
 ├── package.json
 │
 ├── config.json     → ~/.jarvis/config.json    (symlink)
@@ -210,56 +210,56 @@ JARVIS/
 
 ---
 
-## 安全说明
+## Security notes
 
-- 本地后端只监听 `127.0.0.1`，没有远程鉴权，不要把这个端口暴露到局域网/公网；文件接口限制在 `~/.jarvis/docs/`（并校验真实路径，防符号链接逃逸）。
-- API Key、本地 ASR Token 存在 `~/.jarvis/config.json`，不会随仓库提交；设置接口只回传掩码，保存时保留原值。
-- 对话 Agent 以 Claude Code `bypassPermissions` / Codex `danger-full-access` 方式运行是刻意设计（语音助手需要直接执行操作），请只在你信任的 Mac 和账号上使用，并自行管理 `~/.jarvis/agent/CLAUDE.md` 与项目目录权限。
-- 本仓库不包含用户配置、对话记录、日志和音频文件。
+- The local backend only listens on `127.0.0.1` and has no remote authentication; do not expose this port to the LAN or public internet. The file API is restricted to `~/.jarvis/docs/` (with real-path checks to prevent symlink escapes).
+- API keys and the local ASR token are stored in `~/.jarvis/config.json` and are not committed with the repo; the settings API only returns masked values and keeps the original values on save.
+- Running the conversation agent in Claude Code `bypassPermissions` / Codex `danger-full-access` mode is intentional by design (a voice assistant needs to execute actions directly). Only use it on Macs and accounts you trust, and manage `~/.jarvis/agent/CLAUDE.md` and project directory permissions yourself.
+- This repository does not include user configuration, conversation records, logs, or audio files.
 
-## 技术栈
+## Tech stack
 
-| 层 | 选型 |
+| Layer | Choice |
 |----|------|
-| 桌面壳 | Electron 31 |
-| 后端 | Node.js 18+ / Express,SSE(流式 chat 推送) |
-| 语音识别(ASR) | macOS SFSpeechRecognizer(Swift helper bundle,TCC 友好) |
-| 语音合成(TTS) | 硅基流动 CosyVoice2(默认) / Web Speech API(降级兜底);流式 TTS 按句末标点切分,Web Speech utterance 自然排队 / SiliconFlow 串行队列 |
-| Agent | Claude Code(`claude` CLI,长连接 session,stream-json 协议);支持 `--continue` / `--session-id <uuid>` / `--model` / `ANTHROPIC_MODEL` 环境变量覆盖 |
-| 模型来源 | `~/.claude/settings.json` 的 `ANTHROPIC_DEFAULT_*_MODEL`(动态读取) |
-| 唤醒词检测 | 模糊匹配(`lib/wake-word.js`),用 ASR 持续 partial 文本 |
-| 打包 | electron-builder,target dir(arm64) |
-| 图标 | SVG → QuickLook 渲染 → sips → iconutil → ICNS |
+| Desktop shell | Electron 31 |
+| Backend | Node.js 18+ / Express, SSE (streaming chat push) |
+| Speech recognition (ASR) | macOS SFSpeechRecognizer (Swift helper bundle, TCC-friendly) |
+| Speech synthesis (TTS) | SiliconFlow CosyVoice2 (default) / Web Speech API (fallback); streaming TTS splits at sentence-ending punctuation, Web Speech utterances queue naturally / SiliconFlow uses a serial queue |
+| Agent | Claude Code (`claude` CLI, persistent session, stream-json protocol); supports `--continue` / `--session-id <uuid>` / `--model` / `ANTHROPIC_MODEL` env override |
+| Model source | `ANTHROPIC_DEFAULT_*_MODEL` in `~/.claude/settings.json` (read dynamically) |
+| Wake word detection | Fuzzy matching (`lib/wake-word.js`), using continuous ASR partial text |
+| Packaging | electron-builder, target dir (arm64) |
+| Icons | SVG → QuickLook render → sips → iconutil → ICNS |
 
 ---
 
-## 已知特性 / 设计取舍
+## Known characteristics / design trade-offs
 
-- **悬浮球默认贴 Dock**:窗口在 Dock 同一行右侧,视觉中线对齐 Dock 中线
-- **ASR 累积 partial 修复**:SFSpeech 持续音频流下 partial 文本会跨多轮累加,每次 sendChat 前后通过 stdin `cmd:"reset"` 重置 session,避免下一句话带前文
-- **重复 TTS 修复**:Electron 主窗口 + 悬浮球两个渲染进程都收到 SSE speaking 事件,但悬浮球渲染端 `window._isBallMode` 为 true 时只更新视觉、不调 `speak()`
-- **下划线 helper**:开发版 helper 命名 `_JarvisASR.app`,macOS 约定下不出现在 Launchpad;打包时 electron-builder 把它重命名 `JarvisASR.app` 放入 Resources(.app 内部的子 .app 也不出现在 Launchpad)
-- **状态门**:`thinking` / `speaking` / TTS 尾音冷却期 → ASR 文本全丢弃;`standby` → 只检测唤醒词;`listening` 或刚说过唤醒词的 capture window → 当 query 处理
-- **配色** (JARVIS 状态色):`#00f0ff` 青(待机) → `#00ff88` 绿(监听) → `#ff8800` 橙(思考) → `#a78bfa` 紫(说话)
+- **Floating ball docked by default**: the window sits on the right side of the same row as the Dock, with its visual center line aligned to the Dock's center line
+- **Cumulative ASR partial fix**: under a continuous SFSpeech audio stream, partial text accumulates across turns. The session is reset via stdin `cmd:"reset"` before and after each sendChat so the next sentence does not carry previous text
+- **Duplicate TTS fix**: both the Electron main window and the floating ball renderer receive SSE speaking events, but when the floating ball renderer has `window._isBallMode` true it only updates visuals and does not call `speak()`
+- **Underscore helper**: the development helper is named `_JarvisASR.app`, which by macOS convention does not appear in Launchpad; during packaging electron-builder renames it to `JarvisASR.app` and places it in Resources (sub-.apps inside a .app also do not appear in Launchpad)
+- **State gate**: during `thinking` / `speaking` / TTS tail cooldown, all ASR text is discarded; in `standby`, only the wake word is detected; in `listening` or a capture window right after the wake word, text is treated as a query
+- **Colors** (JARVIS status colors): `#00f0ff` cyan (standby) → `#00ff88` green (listening) → `#ff8800` orange (thinking) → `#a78bfa` purple (speaking)
 
 ---
 
-## 故障排查
+## Troubleshooting
 
-| 现象 | 排查 |
+| Symptom | Check |
 |------|------|
-| Launchpad 出现多个 JARVIS / JarvisASR | `lsregister -u <旧 .app 路径>` 后 `killall Dock` |
-| 麦克风权限被拒 | 系统设置 → 隐私与安全 → 麦克风 / 语音识别 → 勾选 JARVIS |
-| TTS 不出声 | 设置面板试听一下;若硅基流动,检查 API Key(v2.0 已自动降级到 Web Speech);想强制用 Web Speech 时手动切换 |
-| TTS 降级后音色不对 | 正常 —— Web Speech 没有"美嘉"等硅基流动自定义音色,会用 macOS 系统默认中文音色(Tingting 之类) |
-| 流式 TTS 一两个字就切回待机 | 已修复(2.0.0);如还遇到,设置 → 系统 → 流式 TTS 切换为"关"回退到稳定路径 |
-| 模型切换不生效 | 检查 设置 → 系统 → 大语言模型 下拉,确认保存后服务端日志出现 `[model] 切换 ...,已清空所有 session` |
-| Claude 超时 | 设置面板加大 "Agent 响应超时"(默认 90s);或把 effort 从 high 调到 low |
-| 端口被占 | `lsof -ti:7777 \| xargs kill -9`;或设置面板改端口 |
-| 想看实时日志 | `tail -f ~/.jarvis/logs/$(date +%Y-%m-%d).log` |
+| Multiple JARVIS / JarvisASR entries in Launchpad | Run `lsregister -u <old .app path>` then `killall Dock` |
+| Microphone permission denied | System Settings → Privacy & Security → Microphone / Speech Recognition → check JARVIS |
+| No TTS sound | Use the preview in the settings panel; if using SiliconFlow, check the API key (v2.0 auto-falls back to Web Speech); to force Web Speech, switch manually |
+| Wrong voice after TTS fallback | Normal: Web Speech does not have SiliconFlow custom voices such as "Meijia", so it uses the default macOS Chinese voice (Tingting or similar) |
+| Streaming TTS switches back to standby after one or two words | Fixed (2.0.0); if it still happens, set Settings → System → Streaming TTS to "off" to fall back to the stable path |
+| Model switching has no effect | Check the Settings → System → LLM dropdown; after saving, confirm the server log shows `[model] switched ..., cleared all sessions` |
+| Claude timeout | Increase "Agent response timeout" in the settings panel (default 90s); or lower effort from high to low |
+| Port already in use | `lsof -ti:7777 \| xargs kill -9`; or change the port in the settings panel |
+| Want live logs | `tail -f ~/.jarvis/logs/$(date +%Y-%m-%d).log` |
 
 ---
 
-## 许可
+## License
 
-本项目以 MIT 许可开源，见 [LICENSE](LICENSE)。
+This project is open source under the MIT License; see [LICENSE](LICENSE).
